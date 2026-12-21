@@ -61,6 +61,7 @@ function Header({ cartCount, onCartOpen, onSearch }: { cartCount: number; onCart
         <nav className={mobileOpen ? 'nav-links open' : 'nav-links'}>
           <Link className={location.pathname === '/market' ? 'active' : ''} to="/market">Shop Fresh</Link>
           <Link to="/market?buyer=restaurant">Buy in Bulk</Link>
+          <Link to="/market/bids">B2B Bidding</Link>
           <Link to="/dashboard/farmer">Sell Your Harvest</Link>
           <Link to="/#how" onClick={() => setMobileOpen(false)}>How It Works</Link>
         </nav>
@@ -256,6 +257,74 @@ function Market({ onAdd }: { onAdd: (product: Product) => void }) {
   )
 }
 
+const biddingLots = [
+  { id: 'LOT-2401', product: 'Premium Red Tomatoes', farmer: 'Karim Uddin', location: 'Bogura', quantity: 600, unit: 'kg', reserve: 63, grade: 'Grade A', deadline: '22 Dec, 6:00 PM', bids: 4 },
+  { id: 'LOT-2402', product: 'Fresh Potatoes', farmer: 'Salma Khatun', location: 'Munshiganj', quantity: 1200, unit: 'kg', reserve: 38, grade: 'Grade A', deadline: '23 Dec, 12:00 PM', bids: 7 },
+  { id: 'LOT-2403', product: 'Seasonal Mangoes', farmer: 'Rafiq Farm', location: 'Rajshahi', quantity: 300, unit: 'kg', reserve: 132, grade: 'Premium', deadline: '24 Dec, 3:00 PM', bids: 5 },
+]
+
+function BiddingMarket({ onNotify }: { onNotify: (message: string) => void }) {
+  const [selectedLot, setSelectedLot] = useState<(typeof biddingLots)[number] | null>(null)
+  const [sort, setSort] = useState('highest')
+
+  const lots = [...biddingLots].sort((a, b) => sort === 'ending' ? a.deadline.localeCompare(b.deadline) : sort === 'quantity' ? b.quantity - a.quantity : b.reserve - a.reserve)
+
+  function submitBid(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!selectedLot) return
+    const form = new FormData(event.currentTarget)
+    const bid = {
+      lotId: selectedLot.id,
+      company: form.get('company'),
+      price: form.get('price'),
+      quantity: form.get('quantity'),
+      note: form.get('note'),
+      submittedAt: new Date().toISOString(),
+    }
+    const saved = JSON.parse(localStorage.getItem('farm2home-bids') || '[]') as unknown[]
+    localStorage.setItem('farm2home-bids', JSON.stringify([...saved, bid]))
+    setSelectedLot(null)
+    onNotify(`Demo bid submitted for ${selectedLot.product}.`)
+  }
+
+  return (
+    <main className="bidding-page">
+      <section className="bidding-hero">
+        <div><span className="section-kicker">B2B middleman marketplace</span><h1>Bid directly for<br />verified farm lots</h1><p>Processors, wholesalers, exporters, and bulk buyers can submit competitive offers. The farmer chooses the final bid.</p></div>
+        <div className="bidding-summary"><strong>3</strong><span>Open demo lots</span><div><b>16</b> active bids</div></div>
+      </section>
+      <div className="bidding-toolbar"><strong>Open bidding opportunities</strong><label>Sort: <select value={sort} onChange={(event) => setSort(event.target.value)}><option value="highest">Highest reserve price</option><option value="ending">Ending soon</option><option value="quantity">Largest quantity</option></select></label></div>
+      <div className="lot-grid">
+        {lots.map((lot) => (
+          <article className="lot-card" key={lot.id}>
+            <div className="lot-head"><span>{lot.id}</span><span className="live-pill">Bidding open</span></div>
+            <h2>{lot.product}</h2>
+            <p>{lot.grade} · {lot.quantity.toLocaleString()} {lot.unit} · {lot.location}</p>
+            <div className="farmer-line"><div className="avatar">FA</div><div><strong>{lot.farmer}</strong><span><BadgeCheck size={13} /> Verified farmer</span></div></div>
+            <div className="lot-stats"><div><span>Starting / reserve</span><strong>৳{lot.reserve}/{lot.unit}</strong></div><div><span>Closing</span><strong>{lot.deadline}</strong></div></div>
+            <div className="lot-footer"><span>{lot.bids} demo bids</span><button className="primary-button" onClick={() => setSelectedLot(lot)}>Submit bid <ArrowRight size={17} /></button></div>
+          </article>
+        ))}
+      </div>
+
+      {selectedLot && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={() => setSelectedLot(null)}>
+          <div className="modal bid-modal" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="modal-header"><div><span className="section-kicker">{selectedLot.id}</span><h2>Bid for {selectedLot.product}</h2></div><button onClick={() => setSelectedLot(null)}><X /></button></div>
+            <div className="bid-lot-summary"><span>{selectedLot.quantity.toLocaleString()} {selectedLot.unit}</span><span>{selectedLot.location}</span><span>Reserve ৳{selectedLot.reserve}/{selectedLot.unit}</span></div>
+            <form className="listing-form" onSubmit={submitBid}>
+              <label>Company / buyer name<input name="company" required placeholder="e.g. Green Valley Traders" /></label>
+              <div className="form-row"><label>Bid price (৳ per {selectedLot.unit})<input name="price" type="number" required min="1" placeholder={String(selectedLot.reserve + 5)} /></label><label>Quantity ({selectedLot.unit})<input name="quantity" type="number" required min="1" max={selectedLot.quantity} defaultValue={selectedLot.quantity} /></label></div>
+              <label>Offer note<textarea name="note" rows={3} placeholder="Delivery terms, pickup arrangement, or payment commitment" /></label>
+              <button className="primary-button form-submit" type="submit">Submit demo bid <ArrowRight size={18} /></button>
+            </form>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
 function ListingModal({ onClose, onSaved }: { onClose: () => void; onSaved: (message: string) => void }) {
   const [model, setModel] = useState('both')
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -335,9 +404,23 @@ function Dashboard({ role, onNotify }: { role: string; onNotify: (message: strin
 }
 
 function FarmerPanel({ onNotify }: { onNotify: (message: string) => void }) {
+  const [offers, setOffers] = useState([
+    { id: 1, lot: 'Premium Tomatoes · 600 kg', buyer: 'Delta Agro Traders', price: 72, status: 'Pending' },
+    { id: 2, lot: 'Premium Tomatoes · 600 kg', buyer: 'GreenChain Foods', price: 69, status: 'Pending' },
+    { id: 3, lot: 'Premium Tomatoes · 600 kg', buyer: 'Rahman Wholesale', price: 75, status: 'Pending' },
+  ])
+  const highestId = offers.reduce((highest, offer) => offer.status === 'Pending' && offer.price > highest.price ? offer : highest, offers[0]).id
+
+  function decide(id: number, decision: 'Accepted' | 'Rejected') {
+    setOffers((current) => current.map((offer) => offer.id === id ? { ...offer, status: decision } : offer))
+    const offer = offers.find((item) => item.id === id)
+    onNotify(decision === 'Accepted' ? `Accepted the ৳${offer?.price}/kg B2B offer.` : 'B2B offer rejected.')
+  }
+
   return (
     <div className="dashboard-grid">
-      <article className="panel wide"><div className="panel-heading"><div><span>Recent transactions</span><h3>Harvest & payments</h3></div><button onClick={() => window.print()}>View statement</button></div><Table rows={[['Tomatoes', '600 kg', 'Farm2Home purchase', '৳40,800', 'Completed'], ['Potatoes', '1,200 kg', 'Marketplace listing', '৳50,400', 'Pending'], ['Mangoes', '200 kg', 'Farmer-owned stock', '৳29,000', 'Processing']]} /></article>
+      <article className="panel wide"><div className="panel-heading"><div><span>B2B bids</span><h3>Offers for premium tomatoes</h3></div><button onClick={() => onNotify('All B2B bids refreshed')}>Refresh bids</button></div><div className="bid-list">{offers.map((offer) => <div className="bid-row" key={offer.id}><div className="bid-buyer"><strong>{offer.buyer}</strong><span>{offer.lot}</span></div><div className="bid-price"><strong>৳{offer.price}/kg</strong>{offer.status === 'Pending' && offer.id === highestId && <span className="highest-pill">Highest bid</span>}</div><div className="bid-actions">{offer.status === 'Pending' ? <><button className="accept-button" onClick={() => decide(offer.id, 'Accepted')}>Accept</button><button className="reject-button" onClick={() => decide(offer.id, 'Rejected')}>Reject</button></> : <span className={`bid-status ${offer.status.toLowerCase()}`}>{offer.status}</span>}</div></div>)}</div></article>
+      <article className="panel"><div className="panel-heading"><div><span>Recent transactions</span><h3>Harvest & payments</h3></div><button onClick={() => window.print()}>View statement</button></div><Table rows={[['Tomatoes', '600 kg', 'Farm2Home purchase', '৳40,800', 'Completed'], ['Potatoes', '1,200 kg', 'Marketplace listing', '৳50,400', 'Pending'], ['Mangoes', '200 kg', 'Farmer-owned stock', '৳29,000', 'Processing']]} /></article>
       <article className="panel"><div className="panel-heading"><div><span>Next payment</span><h3>৳24,800</h3></div></div><div className="settlement"><div><span>Gross sale</span><strong>৳28,500</strong></div><div><span>Storage & fees</span><strong>−৳3,700</strong></div><div className="settlement-total"><span>Net payable</span><strong>৳24,800</strong></div></div></article>
     </div>
   )
@@ -423,7 +506,7 @@ function CartDrawer({ cart, open, onClose, onRemove, onCheckout, onNotify }: {
 function Footer() {
   return (
     <footer className="footer">
-      <div className="footer-main"><div className="footer-brand"><Link className="brand" to="/"><span className="brand-mark"><Sprout size={23} /></span><span>Farm<span>2</span>Home</span></Link><p>Fresh from farmers. Fair for everyone.</p></div><div><strong>Marketplace</strong><Link to="/market">Fresh produce</Link><Link to="/market?buyer=restaurant">Buy in bulk</Link><Link to="/dashboard/industry">Industrial supply</Link></div><div><strong>Platform</strong><Link to="/dashboard/farmer">For farmers</Link><Link to="/dashboard/warehouse">Warehouses</Link><Link to="/dashboard/admin">Admin portal</Link></div><div><strong>Support</strong><a href="mailto:hello@farm2home.example">Contact us</a><span>Bangladesh · 24/7 help</span></div></div>
+      <div className="footer-main"><div className="footer-brand"><Link className="brand" to="/"><span className="brand-mark"><Sprout size={23} /></span><span>Farm<span>2</span>Home</span></Link><p>Fresh from farmers. Fair for everyone.</p></div><div><strong>Marketplace</strong><Link to="/market">Fresh produce</Link><Link to="/market?buyer=restaurant">Buy in bulk</Link><Link to="/market/bids">B2B bidding</Link></div><div><strong>Platform</strong><Link to="/dashboard/farmer">For farmers</Link><Link to="/dashboard/warehouse">Warehouses</Link><Link to="/dashboard/admin">Admin portal</Link></div><div><strong>Support</strong><a href="mailto:hello@farm2home.example">Contact us</a><span>Bangladesh · 24/7 help</span></div></div>
       <div className="footer-bottom"><span>© 2026 Farm2Home. Prototype interface.</span><span>Transparent ownership · Fair settlement</span></div>
     </footer>
   )
@@ -453,6 +536,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home onAdd={addToCart} />} />
         <Route path="/market" element={<Market onAdd={addToCart} />} />
+        <Route path="/market/bids" element={<BiddingMarket onNotify={notify} />} />
         <Route path="/dashboard/:role" element={<RoleRoute onNotify={notify} />} />
         <Route path="*" element={<Home onAdd={addToCart} />} />
       </Routes>

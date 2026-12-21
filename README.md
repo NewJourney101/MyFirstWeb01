@@ -15,6 +15,9 @@ information visible at every stage.
   can browse the same catalog with buyer-specific bulk context.
 - **Bulk purchasing:** Restaurant, retailer, and industrial buyers can filter
   bulk supply and open procurement dashboards.
+- **B2B bidding:** Middlemen and wholesalers can submit competitive offers on
+  open farmer lots. Farmers can compare bids and accept the highest suitable
+  offer or reject another offer.
 - **Warehouse visibility:** Inventory separates Farm2Home-owned stock from
   farmer-owned stock.
 - **Transparent dashboards:** Role-specific screens show orders, payments,
@@ -30,6 +33,7 @@ information visible at every stage.
 - `/market?buyer=restaurant` - Restaurant bulk-buying view.
 - `/market?buyer=Retailer` - Retail wholesale view.
 - `/market?buyer=Industrial` - Industrial procurement view.
+- `/market/bids` - B2B middleman bidding marketplace with open farmer lots.
 - `/dashboard/farmer` - Listings, earnings, payments, and harvest transactions.
 - `/dashboard/business` - Restaurant and retailer procurement.
 - `/dashboard/industry` - Industrial requirements and contracts.
