@@ -207,6 +207,18 @@ td strong { color: var(--dark); }
 .cart-footer strong { color: var(--dark); font-size: 18px; }
 .cart-footer .primary-button { width: 100%; }
 .toast { position: fixed; z-index: 80; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 13px 18px; border-radius: 8px; background: #173d25; color: white; box-shadow: 0 12px 30px rgba(18,55,32,.24); font-size: 13px; font-weight: 700; }
+.how-steps { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-top: 24px; }
+.how-steps article { position: relative; min-height: 190px; padding: 22px; border: 1px solid rgba(255,255,255,.1); border-radius: 10px; background: #214d32; color: white; }
+.how-steps article > span { position: absolute; right: 14px; top: 12px; color: #96ad70; font: 800 22px 'Manrope', sans-serif; }
+.how-steps article > svg { width: 38px; height: 38px; padding: 8px; border-radius: 50%; background: #b8ce8a; color: var(--dark); }
+.how-steps h3 { margin: 14px 0 7px; font-size: 15px; }
+.how-steps p { color: #c8d2c8; font-size: 12px; line-height: 1.55; }
+.bulk-banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px 0 0; padding: 16px 18px; border: 1px solid #dce7c4; border-radius: 10px; background: #f1f5df; }
+.bulk-banner > div { display: flex; align-items: center; gap: 10px; color: var(--green); }
+.bulk-banner > div span { display: flex; flex-direction: column; }
+.bulk-banner strong { color: var(--dark); font-size: 13px; }
+.bulk-banner small { margin-top: 3px; color: #748075; font-size: 10px; }
+.bulk-banner .primary-button { height: 42px; white-space: nowrap; }
 
 .modal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(16,36,23,.55); backdrop-filter: blur(4px); }
 .modal { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow-y: auto; background: white; border-radius: 12px; padding: 24px; }
@@ -298,6 +310,9 @@ td strong { color: var(--dark); }
   .market-hero { align-items: flex-start; flex-direction: column; gap: 20px; padding: 28px 20px; }
   .market-hero h1 { font-size: 32px; }
   .market-search { width: 100%; }
+  .bulk-banner { align-items: flex-start; flex-direction: column; }
+  .bulk-banner .primary-button { width: 100%; }
+  .how-steps { grid-template-columns: 1fr 1fr; }
   .market-toolbar { overflow-x: auto; }
   .market-toolbar button { white-space: nowrap; }
   .market-layout { grid-template-columns: 1fr; }

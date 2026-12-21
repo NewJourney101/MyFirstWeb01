@@ -1,4 +1,4 @@
-import { FormEvent, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { Link, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
@@ -57,7 +57,7 @@ function Header({ cartCount, onCartOpen, onSearch }: { cartCount: number; onCart
           <Link className={location.pathname === '/market' ? 'active' : ''} to="/market">Shop Fresh</Link>
           <Link to="/market?buyer=restaurant">Buy in Bulk</Link>
           <Link to="/dashboard/farmer">Sell Your Harvest</Link>
-          <Link to="/#how">How It Works</Link>
+          <Link to="/#how" onClick={() => setMobileOpen(false)}>How It Works</Link>
         </nav>
         <div className="nav-actions">
           <button className="icon-button" aria-label="Search" onClick={onSearch}><Search size={20} /></button>
@@ -146,7 +146,11 @@ function Home({ onAdd }: { onAdd: (product: Product) => void }) {
         </div>
         <div className="category-grid">
           {categories.map((category) => (
-            <Link className="category-card" to="/market" key={category.name}>
+            <Link
+              className="category-card"
+              to={`/market?category=${encodeURIComponent(category.name === 'Fresh Fruits' ? 'Fruits' : category.name)}`}
+              key={category.name}
+            >
               <img src={category.image} alt="" />
               <div className="category-overlay"><category.icon size={22} /><strong>{category.name}</strong><span>{category.count}</span></div>
             </Link>
@@ -169,6 +173,12 @@ function Home({ onAdd }: { onAdd: (product: Product) => void }) {
           <article><Store /><span>For businesses</span><h3>Source at predictable scale</h3><p>Get wholesale pricing, recurring supply, and procurement support for your operation.</p><Link to="/dashboard/business">Business dashboard <ArrowRight size={16} /></Link></article>
           <article><Building2 /><span>For industries</span><h3>Plan reliable procurement</h3><p>Publish requirements, compare matched supply, and manage contracts and fulfillment.</p><Link to="/dashboard/industry">Industrial dashboard <ArrowRight size={16} /></Link></article>
         </div>
+        <div className="how-steps">
+          <article><span>01</span><Tractor /><h3>Farmers list produce</h3><p>Create a harvest listing with quantity, grade, and ownership preference.</p></article>
+          <article><span>02</span><PackageCheck /><h3>Stock is checked</h3><p>Warehouse teams verify quality, ownership, storage, and available batches.</p></article>
+          <article><span>03</span><Store /><h3>Buyers purchase</h3><p>Households, restaurants, retailers, and industries place orders or request bulk quotes.</p></article>
+          <article><span>04</span><Warehouse /><h3>Delivery is tracked</h3><p>Orders move through receiving, dispatch, delivery, and transparent settlement.</p></article>
+        </div>
       </section>
 
       <section className="storage-section">
@@ -187,11 +197,16 @@ function Home({ onAdd }: { onAdd: (product: Product) => void }) {
 
 function Market({ onAdd }: { onAdd: (product: Product) => void }) {
   const [searchParams] = useSearchParams()
-  const [category, setCategory] = useState('All')
+  const initialCategory = searchParams.get('category')
+  const [category, setCategory] = useState(initialCategory || 'All')
   const [query, setQuery] = useState(searchParams.get('q') || '')
   const [locationFilter, setLocationFilter] = useState('All locations')
   const [ownershipFilter, setOwnershipFilter] = useState('All stock')
   const [sort, setSort] = useState('featured')
+  const initialBuyer = searchParams.get('buyer')
+  const [buyer, setBuyer] = useState(initialBuyer === 'restaurant' ? 'Restaurant' : 'Household')
+  const bulkMode = buyer !== 'Household'
+  const bulkLabel = buyer === 'Industrial' ? 'Industrial supply' : buyer === 'Retailer' ? 'Retail wholesale' : 'Restaurant supply'
   const shown = useMemo(() => products.filter((product) =>
     (category === 'All' || product.category === category) &&
     (locationFilter === 'All locations' || product.origin === locationFilter) &&
@@ -203,9 +218,15 @@ function Market({ onAdd }: { onAdd: (product: Product) => void }) {
   return (
     <main className="market-page">
       <section className="market-hero">
-        <div><span className="section-kicker">Farm2Home marketplace</span><h1>Fresh produce,<br />sorted for every buyer</h1></div>
+        <div><span className="section-kicker">{bulkMode ? bulkLabel : 'Farm2Home marketplace'}</span><h1>{bulkMode ? 'Bulk supply,' : 'Fresh produce,'}<br />{bulkMode ? 'priced for your operation' : 'sorted for every buyer'}</h1></div>
         <div className="market-search"><Search size={19} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search the marketplace" /></div>
       </section>
+      {bulkMode && (
+        <section className="bulk-banner">
+          <div><BadgeCheck size={24} /><span><strong>Demo {bulkLabel.toLowerCase()}</strong><small>Minimum 50 kg · Weekly delivery · Transparent settlement</small></span></div>
+          <Link className="primary-button" to="/dashboard/industry">Open procurement dashboard <ArrowRight size={17} /></Link>
+        </section>
+      )}
       <div className="market-toolbar">
         {['All', 'Vegetables', 'Fruits', 'Rice & Grains', 'Dairy & Eggs'].map((item) =>
           <button className={category === item ? 'selected' : ''} onClick={() => setCategory(item)} key={item}>{item}</button>
@@ -214,7 +235,7 @@ function Market({ onAdd }: { onAdd: (product: Product) => void }) {
       <div className="market-layout">
         <aside className="filter-panel">
           <h3>Filter products</h3>
-          <label>Buyer type<select><option>Household</option><option>Restaurant</option><option>Retailer</option><option>Industrial</option></select></label>
+          <label>Buyer type<select value={buyer} onChange={(event) => setBuyer(event.target.value)}><option>Household</option><option>Restaurant</option><option>Retailer</option><option>Industrial</option></select></label>
           <label>Location<select value={locationFilter} onChange={(event) => setLocationFilter(event.target.value)}><option>All locations</option><option>Bogura</option><option>Rajshahi</option><option>Munshiganj</option><option>Gazipur</option><option>Tangail</option><option>Savar</option></select></label>
           <label>Ownership<select value={ownershipFilter} onChange={(event) => setOwnershipFilter(event.target.value)}><option>All stock</option><option>Farm2Home-owned</option><option>Farmer-owned</option></select></label>
           <div className="demo-note"><Leaf size={16} /> Demo catalog. No live stock or payments are connected.</div>
@@ -397,7 +418,7 @@ function CartDrawer({ cart, open, onClose, onRemove, onCheckout, onNotify }: {
 function Footer() {
   return (
     <footer className="footer">
-      <div className="footer-main"><div className="footer-brand"><Link className="brand" to="/"><span className="brand-mark"><Sprout size={23} /></span><span>Farm<span>2</span>Home</span></Link><p>Fresh from farmers. Fair for everyone.</p></div><div><strong>Marketplace</strong><Link to="/market">Fresh produce</Link><Link to="/market">Buy in bulk</Link><Link to="/dashboard/industry">Industrial supply</Link></div><div><strong>Platform</strong><Link to="/dashboard/farmer">For farmers</Link><Link to="/dashboard/warehouse">Warehouses</Link><Link to="/dashboard/admin">Admin portal</Link></div><div><strong>Support</strong><a href="mailto:hello@farm2home.example">Contact us</a><span>Bangladesh · 24/7 help</span></div></div>
+      <div className="footer-main"><div className="footer-brand"><Link className="brand" to="/"><span className="brand-mark"><Sprout size={23} /></span><span>Farm<span>2</span>Home</span></Link><p>Fresh from farmers. Fair for everyone.</p></div><div><strong>Marketplace</strong><Link to="/market">Fresh produce</Link><Link to="/market?buyer=restaurant">Buy in bulk</Link><Link to="/dashboard/industry">Industrial supply</Link></div><div><strong>Platform</strong><Link to="/dashboard/farmer">For farmers</Link><Link to="/dashboard/warehouse">Warehouses</Link><Link to="/dashboard/admin">Admin portal</Link></div><div><strong>Support</strong><a href="mailto:hello@farm2home.example">Contact us</a><span>Bangladesh · 24/7 help</span></div></div>
       <div className="footer-bottom"><span>© 2026 Farm2Home. Prototype interface.</span><span>Transparent ownership · Fair settlement</span></div>
     </footer>
   )
@@ -408,6 +429,14 @@ export default function App() {
   const [cartOpen, setCartOpen] = useState(false)
   const [toast, setToast] = useState('')
   const navigate = useNavigate()
+  const location = useLocation()
+  useEffect(() => {
+    if (location.hash) {
+      window.setTimeout(() => document.querySelector(location.hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }, [location.pathname, location.hash])
   const addToCart = (product: Product) => setCart((items) => [...items, product])
   const notify = (message: string) => {
     setToast(message)
