@@ -13,8 +13,9 @@ Open the Vite URL shown in the terminal.
 
 ## GitHub Pages
 
-The published site is served from the `docs/` directory on `main`. After making
-changes, run `npm run build`, copy `dist/` into `docs/`, and push `main`.
+The published site is served from the repository root on `main`. After making
+changes, run `npm run build`, copy `dist/index.html` to `index.html` and
+`404.html`, and copy `dist/assets/` into `assets/` before pushing `main`.
 
 ## Production build
 
