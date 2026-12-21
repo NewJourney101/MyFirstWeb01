@@ -24,7 +24,7 @@ import {
 import type { Product } from './types'
 
 const products: Product[] = [
-  { id: 1, name: 'Premium Red Tomatoes', category: 'Vegetables', price: 68, unit: 'kg', origin: 'Bogura', farmer: 'Karim Uddin', image: 'https://images.unsplash.com/photo-1546470427-e5ac89b3ae3a?auto=format&fit=crop&w=900&q=85', stock: 420, ownershipType: 'FARMER_OWNED', grade: 'Grade A' },
+  { id: 1, name: 'Premium Red Tomatoes', category: 'Vegetables', price: 68, unit: 'kg', origin: 'Bogura', farmer: 'Karim Uddin', image: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=900&q=85', stock: 420, ownershipType: 'FARMER_OWNED', grade: 'Grade A' },
   { id: 2, name: 'Fresh Potatoes', category: 'Vegetables', price: 42, unit: 'kg', origin: 'Munshiganj', farmer: 'Salma Khatun', image: 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=900&q=85', stock: 1200, ownershipType: 'FARM2HOME_OWNED', grade: 'Grade A' },
   { id: 3, name: 'Seasonal Mangoes', category: 'Fruits', price: 145, unit: 'kg', origin: 'Rajshahi', farmer: 'Rafiq Farm', image: 'https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=900&q=85', stock: 180, ownershipType: 'FARMER_OWNED', grade: 'Premium' },
   { id: 4, name: 'Green Capsicum', category: 'Vegetables', price: 95, unit: 'kg', origin: 'Gazipur', farmer: 'Green Valley', image: 'https://images.unsplash.com/photo-1563565375-f3fdfdbefa83?auto=format&fit=crop&w=900&q=85', stock: 260, ownershipType: 'FARM2HOME_OWNED', grade: 'Grade A' },
@@ -34,13 +34,18 @@ const products: Product[] = [
 
 const categories = [
   { name: 'Vegetables', count: '120+ items', icon: Sprout, image: 'https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop&w=700&q=85' },
-  { name: 'Fresh Fruits', count: '85+ items', icon: Leaf, image: 'https://images.unsplash.com/photo-1619566636858-adf3ef4640b1?auto=format&fit=crop&w=700&q=85' },
+  { name: 'Fresh Fruits', count: '85+ items', icon: Leaf, image: 'https://images.unsplash.com/photo-1610348725531-843dff563e2c?auto=format&fit=crop&w=700&q=85' },
   { name: 'Rice & Grains', count: '40+ items', icon: WheatIcon, image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85' },
   { name: 'Dairy & Eggs', count: '35+ items', icon: Store, image: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=700&q=85' },
 ]
 
 function WheatIcon({ size = 24 }: { size?: number }) {
   return <Leaf size={size} />
+}
+
+function SafeImage({ src, alt, className }: { src: string; alt: string; className?: string }) {
+  const fallback = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><rect width="100%" height="100%" fill="#edf2df"/><text x="50%" y="50%" text-anchor="middle" fill="#78933c" font-family="Arial" font-size="28">Farm2Home</text></svg>')}`
+  return <img className={className} src={src} alt={alt} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = fallback }} />
 }
 
 function Header({ cartCount, onCartOpen, onSearch }: { cartCount: number; onCartOpen: () => void; onSearch: () => void }) {
@@ -78,7 +83,7 @@ function ProductCard({ product, onAdd }: { product: Product; onAdd: (product: Pr
   return (
     <article className="product-card">
       <div className="product-image">
-        <img src={product.image} alt={product.name} />
+        <SafeImage src={product.image} alt={product.name} />
         <span className="fresh-pill">Fresh</span>
       </div>
       <div className="product-content">
@@ -123,7 +128,7 @@ function Home({ onAdd }: { onAdd: (product: Product) => void }) {
           </div>
         </div>
         <div className="hero-visual">
-          <img src="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1400&q=90" alt="Farmer standing in a green field" />
+          <SafeImage src="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1400&q=90" alt="Farmer standing in a green field" />
           <div className="floating-card farmer-card">
             <div className="avatar">KA</div>
             <div><strong>Karim's Family Farm</strong><span><BadgeCheck size={14} /> Verified farmer</span></div>
@@ -151,7 +156,7 @@ function Home({ onAdd }: { onAdd: (product: Product) => void }) {
               to={`/market?category=${encodeURIComponent(category.name === 'Fresh Fruits' ? 'Fruits' : category.name)}`}
               key={category.name}
             >
-              <img src={category.image} alt="" />
+              <SafeImage src={category.image} alt="" />
               <div className="category-overlay"><category.icon size={22} /><strong>{category.name}</strong><span>{category.count}</span></div>
             </Link>
           ))}
@@ -182,7 +187,7 @@ function Home({ onAdd }: { onAdd: (product: Product) => void }) {
       </section>
 
       <section className="storage-section">
-        <div className="storage-image"><img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=85" alt="Agricultural warehouse" /><div className="storage-badge"><strong>18</strong><span>connected storage hubs</span></div></div>
+        <div className="storage-image"><SafeImage src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=85" alt="Agricultural warehouse" /><div className="storage-badge"><strong>18</strong><span>connected storage hubs</span></div></div>
         <div className="storage-content">
           <span className="section-kicker">Protected at every step</span>
           <h2>From harvest to doorstep, stock stays visible</h2>
@@ -406,7 +411,7 @@ function CartDrawer({ cart, open, onClose, onRemove, onCheckout, onNotify }: {
         <div className="cart-heading"><div><span className="section-kicker">Your cart</span><h2>{cart.length} items</h2></div><button onClick={onClose} aria-label="Close cart"><X /></button></div>
         <div className="cart-items">
           {cart.length === 0 ? <div className="empty-cart"><ShoppingBag /><strong>Your cart is empty</strong><span>Add fresh products from the marketplace.</span></div> : cart.map((product, index) => (
-            <div className="cart-item" key={`${product.id}-${index}`}><img src={product.image} alt="" /><div><strong>{product.name}</strong><span>{product.origin} · {product.unit}</span></div><div><strong>৳{product.price}</strong><button onClick={() => onRemove(index)}>Remove</button></div></div>
+            <div className="cart-item" key={`${product.id}-${index}`}><SafeImage src={product.image} alt="" /><div><strong>{product.name}</strong><span>{product.origin} · {product.unit}</span></div><div><strong>৳{product.price}</strong><button onClick={() => onRemove(index)}>Remove</button></div></div>
           ))}
         </div>
         {cart.length > 0 && <div className="cart-footer"><div><span>Subtotal</span><strong>৳{total}</strong></div><button className="primary-button" onClick={() => { onCheckout(); onNotify('Demo checkout completed successfully') }}>Checkout demo</button></div>}
