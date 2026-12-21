@@ -60,8 +60,7 @@ function Header({ cartCount, onCartOpen, onSearch }: { cartCount: number; onCart
         </Link>
         <nav className={mobileOpen ? 'nav-links open' : 'nav-links'}>
           <Link className={location.pathname === '/market' ? 'active' : ''} to="/market">Shop Fresh</Link>
-          <Link to="/market?buyer=restaurant">Buy in Bulk</Link>
-          <Link to="/market/bids">B2B Bidding</Link>
+          <Link className={location.pathname === '/market/bids' ? 'active' : ''} to="/market/bids">B2B Bidding</Link>
           <Link to="/dashboard/farmer">Sell Your Harvest</Link>
           <Link to="/#how" onClick={() => setMobileOpen(false)}>How It Works</Link>
         </nav>
