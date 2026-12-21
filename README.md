@@ -11,6 +11,11 @@ npm run dev
 
 Open the Vite URL shown in the terminal.
 
+## GitHub Pages
+
+The published site is served from the `docs/` directory on `main`. After making
+changes, run `npm run build`, copy `dist/` into `docs/`, and push `main`.
+
 ## Production build
 
 ```bash
