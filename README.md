@@ -13,9 +13,8 @@ Open the Vite URL shown in the terminal.
 
 ## GitHub Pages
 
-The published site is served from the repository root on `main`. After making
-changes, run `npm run build`, copy `dist/index.html` to `index.html` and
-`404.html`, and copy `dist/assets/` into `assets/` before pushing `main`.
+Pushes to `main` trigger `.github/workflows/deploy-pages.yml`, which builds
+the Vite app and deploys `dist/` to GitHub Pages.
 
 ## Production build
 
