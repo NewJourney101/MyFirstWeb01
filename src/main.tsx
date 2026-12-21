@@ -6,7 +6,7 @@ import './styles.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename="/MyFirstWeb01">
       <App />
     </BrowserRouter>
   </StrictMode>,
