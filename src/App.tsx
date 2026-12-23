@@ -48,9 +48,18 @@ function SafeImage({ src, alt, className }: { src: string; alt: string; classNam
   return <img className={className} src={src} alt={alt} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = fallback }} />
 }
 
-function Header({ cartCount, onCartOpen, onSearch, onLogin }: { cartCount: number; onCartOpen: () => void; onSearch: () => void; onLogin: () => void }) {
+function Header({ cartCount, onCartOpen, onSearch, onLogin, session, onLogout }: {
+  cartCount: number
+  onCartOpen: () => void
+  onSearch: () => void
+  onLogin: () => void
+  session: { name: string; role: 'farmer' | 'individual' | 'business' } | null
+  onLogout: () => void
+}) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
   return (
     <header className="header">
       <div className="nav-shell">
@@ -69,7 +78,25 @@ function Header({ cartCount, onCartOpen, onSearch, onLogin }: { cartCount: numbe
           <button className="cart-button" onClick={onCartOpen} aria-label={`${cartCount} items in cart`}>
             <ShoppingBag size={20} /><span>{cartCount}</span>
           </button>
-          <button className="outline-button login-button" onClick={onLogin}>Log in</button>
+          {session ? (
+            <div className="profile-menu">
+              <button className="profile-button" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen}>
+                <CircleUserRound size={18} />
+                <span>{session.name || 'My account'}</span>
+                <ChevronDown size={14} />
+              </button>
+              {profileOpen && (
+                <div className="profile-popover">
+                  <strong>{session.name || 'My account'}</strong>
+                  <span>{session.role === 'farmer' ? 'Farmer account' : session.role === 'business' ? 'Business account' : 'Individual account'}</span>
+                  <button onClick={() => { setProfileOpen(false); navigate(`/dashboard/${session.role}`) }}>Open dashboard</button>
+                  <button className="logout-button" onClick={() => { setProfileOpen(false); onLogout() }}>Log out</button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button className="outline-button login-button" onClick={onLogin}>Log in</button>
+          )}
           <button className="menu-button" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle menu">
             {mobileOpen ? <X /> : <Menu />}
           </button>
@@ -689,6 +716,13 @@ export default function App() {
   const [cartOpen, setCartOpen] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
   const [toast, setToast] = useState('')
+  const [session, setSession] = useState<{ name: string; role: 'farmer' | 'individual' | 'business' } | null>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('farm2home-session') || 'null') as { name: string; role: 'farmer' | 'individual' | 'business' } | null
+    } catch {
+      return null
+    }
+  })
   const navigate = useNavigate()
   const location = useLocation()
   useEffect(() => {
@@ -705,7 +739,19 @@ export default function App() {
   }
   return (
     <>
-      <Header cartCount={cart.length} onCartOpen={() => setCartOpen(true)} onSearch={() => navigate('/market')} onLogin={() => setAuthOpen(true)} />
+      <Header
+        cartCount={cart.length}
+        onCartOpen={() => setCartOpen(true)}
+        onSearch={() => navigate('/market')}
+        onLogin={() => setAuthOpen(true)}
+        session={session}
+        onLogout={() => {
+          localStorage.removeItem('farm2home-session')
+          setSession(null)
+          navigate('/')
+          notify('Logged out successfully')
+        }}
+      />
       <Routes>
         <Route path="/" element={<Home onAdd={addToCart} />} />
         <Route path="/market" element={<Market onAdd={addToCart} />} />
@@ -717,6 +763,12 @@ export default function App() {
         onClose={() => setAuthOpen(false)}
         onEnter={(role) => {
           setAuthOpen(false)
+          try {
+            const savedSession = JSON.parse(localStorage.getItem('farm2home-session') || 'null') as { name: string; role: 'farmer' | 'individual' | 'business' } | null
+            setSession(savedSession)
+          } catch {
+            setSession(null)
+          }
           navigate(`/dashboard/${role}`)
           notify(`${role === 'farmer' ? 'Farmer' : role === 'business' ? 'Business' : 'Individual'} account ready`)
         }}
