@@ -48,7 +48,7 @@ function SafeImage({ src, alt, className }: { src: string; alt: string; classNam
   return <img className={className} src={src} alt={alt} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = fallback }} />
 }
 
-function Header({ cartCount, onCartOpen, onSearch }: { cartCount: number; onCartOpen: () => void; onSearch: () => void }) {
+function Header({ cartCount, onCartOpen, onSearch, onLogin }: { cartCount: number; onCartOpen: () => void; onSearch: () => void; onLogin: () => void }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
   return (
@@ -69,7 +69,7 @@ function Header({ cartCount, onCartOpen, onSearch }: { cartCount: number; onCart
           <button className="cart-button" onClick={onCartOpen} aria-label={`${cartCount} items in cart`}>
             <ShoppingBag size={20} /><span>{cartCount}</span>
           </button>
-          <Link className="outline-button login-button" to="/dashboard/admin">Log in</Link>
+          <button className="outline-button login-button" onClick={onLogin}>Log in</button>
           <button className="menu-button" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle menu">
             {mobileOpen ? <X /> : <Menu />}
           </button>
@@ -324,6 +324,55 @@ function BiddingMarket({ onNotify }: { onNotify: (message: string) => void }) {
   )
 }
 
+function AuthModal({ onClose, onEnter }: { onClose: () => void; onEnter: (role: 'farmer' | 'individual' | 'business') => void }) {
+  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [role, setRole] = useState<'farmer' | 'individual' | 'business'>('individual')
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    onEnter(role)
+  }
+
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
+      <div className="auth-modal" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="modal-header">
+          <div><span className="section-kicker">Demo account</span><h2>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2></div>
+          <button onClick={onClose} aria-label="Close login"><X /></button>
+        </div>
+        <div className="auth-tabs" aria-label="Account mode">
+          <button className={mode === 'login' ? 'active' : ''} onClick={() => setMode('login')}>Log in</button>
+          <button className={mode === 'signup' ? 'active' : ''} onClick={() => setMode('signup')}>Create account</button>
+        </div>
+        {mode === 'signup' ? (
+          <div className="role-choice" aria-label="Choose account type">
+            <button className={role === 'farmer' ? 'selected' : ''} type="button" onClick={() => setRole('farmer')}><Tractor /><strong>Farmer</strong><span>Sell harvests and manage offers</span></button>
+            <button className={role === 'individual' ? 'selected' : ''} type="button" onClick={() => setRole('individual')}><CircleUserRound /><strong>Individual</strong><span>Shop fresh produce for home</span></button>
+            <button className={role === 'business' ? 'selected' : ''} type="button" onClick={() => setRole('business')}><Store /><strong>Business</strong><span>Source products in bulk</span></button>
+          </div>
+        ) : (
+          <div className="demo-role-select">
+            <label>Demo account
+              <select value={role} onChange={(event) => setRole(event.target.value as 'farmer' | 'individual' | 'business')}>
+                <option value="individual">Individual</option>
+                <option value="farmer">Farmer</option>
+                <option value="business">Business</option>
+              </select>
+            </label>
+          </div>
+        )}
+        <form className="auth-form" onSubmit={submit}>
+          {mode === 'signup' && <label>Full name<input name="name" required placeholder="Your name" /></label>}
+          <label>Email address<input name="email" type="email" required placeholder="you@example.com" /></label>
+          <label>Password<input name="password" type="password" required minLength={4} placeholder="Minimum 4 characters" /></label>
+          <button className="primary-button auth-submit" type="submit">{mode === 'login' ? 'Enter demo account' : 'Create demo account'} <ArrowRight size={18} /></button>
+        </form>
+        <p className="auth-demo-note">This is a demo login. No credentials are stored or sent anywhere.</p>
+      </div>
+    </div>
+  )
+}
+
 function ListingModal({ onClose, onSaved }: { onClose: () => void; onSaved: (message: string) => void }) {
   const [model, setModel] = useState('both')
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -369,12 +418,14 @@ function ListingModal({ onClose, onSaved }: { onClose: () => void; onSaved: (mes
 function Dashboard({ role, onNotify }: { role: string; onNotify: (message: string) => void }) {
   const [listingOpen, setListingOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const roleName = role === 'farmer' ? 'Farmer' : role === 'warehouse' ? 'Warehouse Manager' : role === 'industry' ? 'Industrial Buyer' : role === 'business' ? 'Business Buyer' : 'Admin'
+  const roleName = role === 'farmer' ? 'Farmer' : role === 'individual' ? 'Individual' : role === 'warehouse' ? 'Warehouse Manager' : role === 'industry' ? 'Industrial Buyer' : role === 'business' ? 'Business Buyer' : 'Admin'
   const metrics = role === 'warehouse'
     ? [{ label: 'Inventory on hand', value: '18,420 kg' }, { label: 'Warehouse utilization', value: '68%' }, { label: 'Awaiting inspection', value: '14 batches' }, { label: 'Spoilage risk', value: '3 alerts', tone: 'amber' as const }]
     : role === 'farmer'
       ? [{ label: 'Total earnings', value: '৳186,500' }, { label: 'Products sold', value: '3,840 kg' }, { label: 'Pending payments', value: '৳24,800', tone: 'amber' as const }, { label: 'Farmer-owned stock', value: '620 kg' }]
-      : [{ label: 'Registered users', value: '2,846' }, { label: 'Active orders', value: '128' }, { label: 'Warehouse stock', value: '42.8 tonnes' }, { label: 'Pending settlements', value: '৳74,200', tone: 'amber' as const }]
+      : role === 'individual'
+        ? [{ label: 'Orders placed', value: '8' }, { label: 'Fresh delivered', value: '36 kg' }, { label: 'Savings this month', value: '৳940' }, { label: 'Reward points', value: '1,280' }]
+        : [{ label: 'Registered users', value: '2,846' }, { label: 'Active orders', value: '128' }, { label: 'Warehouse stock', value: '42.8 tonnes' }, { label: 'Pending settlements', value: '৳74,200', tone: 'amber' as const }]
   return (
     <main className="dashboard-page">
       <aside className="sidebar">
@@ -388,6 +439,7 @@ function Dashboard({ role, onNotify }: { role: string; onNotify: (message: strin
           {role === 'warehouse' && <><button onClick={() => onNotify('Inventory loaded')}><Warehouse />Inventory</button><button onClick={() => onNotify('Receiving queue loaded')}><PackageCheck />Receiving</button><button onClick={() => onNotify('Stock movements loaded')}><ClipboardList />Stock movements</button></>}
           {(role === 'admin') && <><button onClick={() => onNotify('Users loaded')}><CircleUserRound />Users</button><button onClick={() => onNotify('Inventory loaded')}><PackageCheck />Inventory</button><button onClick={() => onNotify('Warehouses loaded')}><Building2 />Warehouses</button><button onClick={() => onNotify('Payments loaded')}><HandCoins />Payments</button></>}
           {(role === 'business' || role === 'industry') && <><button onClick={() => onNotify('Marketplace loaded')}><PackageCheck />Marketplace</button><button onClick={() => onNotify('Procurement requests loaded')}><ClipboardList />Procurement requests</button><button onClick={() => onNotify('Contracts loaded')}><Building2 />Contracts</button></>}
+          {role === 'individual' && <><button onClick={() => onNotify('Fresh market opened')}><PackageCheck />Shop fresh</button><button onClick={() => onNotify('My orders loaded')}><ShoppingBag />My orders</button><button onClick={() => onNotify('Delivery addresses loaded')}><Warehouse />Addresses</button></>}
         </nav>
       </aside>
       <section className="dashboard-main">
@@ -395,7 +447,7 @@ function Dashboard({ role, onNotify }: { role: string; onNotify: (message: strin
           {notificationsOpen && <div className="notification-popover"><strong>Notifications</strong><span>3 payments and inventory updates are ready.</span><button onClick={() => { setNotificationsOpen(false); onNotify('All notifications marked as read') }}>Mark as read</button></div>}
         </div></div>
         <div className="metric-grid">{metrics.map((metric) => <article key={metric.label} className={`metric-card ${metric.tone || ''}`}><span>{metric.label}</span><strong>{metric.value}</strong><small>{metric.tone === 'amber' ? 'Needs attention' : 'Updated now'}</small></article>)}</div>
-        {role === 'warehouse' ? <WarehousePanel onNotify={onNotify} /> : role === 'farmer' ? <FarmerPanel onNotify={onNotify} /> : role === 'industry' ? <IndustryPanel onNotify={onNotify} /> : role === 'business' ? <BusinessPanel onNotify={onNotify} /> : <AdminPanel onNotify={onNotify} />}
+        {role === 'warehouse' ? <WarehousePanel onNotify={onNotify} /> : role === 'farmer' ? <FarmerPanel onNotify={onNotify} /> : role === 'industry' ? <IndustryPanel onNotify={onNotify} /> : role === 'business' ? <BusinessPanel onNotify={onNotify} /> : role === 'individual' ? <IndividualPanel onNotify={onNotify} /> : <AdminPanel onNotify={onNotify} />}
       </section>
       {listingOpen && <ListingModal onClose={() => setListingOpen(false)} onSaved={onNotify} />}
     </main>
@@ -421,6 +473,15 @@ function FarmerPanel({ onNotify }: { onNotify: (message: string) => void }) {
       <article className="panel wide"><div className="panel-heading"><div><span>B2B bids</span><h3>Offers for premium tomatoes</h3></div><button onClick={() => onNotify('All B2B bids refreshed')}>Refresh bids</button></div><div className="bid-list">{offers.map((offer) => <div className="bid-row" key={offer.id}><div className="bid-buyer"><strong>{offer.buyer}</strong><span>{offer.lot}</span></div><div className="bid-price"><strong>৳{offer.price}/kg</strong>{offer.status === 'Pending' && offer.id === highestId && <span className="highest-pill">Highest bid</span>}</div><div className="bid-actions">{offer.status === 'Pending' ? <><button className="accept-button" onClick={() => decide(offer.id, 'Accepted')}>Accept</button><button className="reject-button" onClick={() => decide(offer.id, 'Rejected')}>Reject</button></> : <span className={`bid-status ${offer.status.toLowerCase()}`}>{offer.status}</span>}</div></div>)}</div></article>
       <article className="panel"><div className="panel-heading"><div><span>Recent transactions</span><h3>Harvest & payments</h3></div><button onClick={() => window.print()}>View statement</button></div><Table rows={[['Tomatoes', '600 kg', 'Farm2Home purchase', '৳40,800', 'Completed'], ['Potatoes', '1,200 kg', 'Marketplace listing', '৳50,400', 'Pending'], ['Mangoes', '200 kg', 'Farmer-owned stock', '৳29,000', 'Processing']]} /></article>
       <article className="panel"><div className="panel-heading"><div><span>Next payment</span><h3>৳24,800</h3></div></div><div className="settlement"><div><span>Gross sale</span><strong>৳28,500</strong></div><div><span>Storage & fees</span><strong>−৳3,700</strong></div><div className="settlement-total"><span>Net payable</span><strong>৳24,800</strong></div></div></article>
+    </div>
+  )
+}
+
+function IndividualPanel({ onNotify }: { onNotify: (message: string) => void }) {
+  return (
+    <div className="dashboard-grid">
+      <article className="panel wide"><div className="panel-heading"><div><span>Fresh shopping</span><h3>Recent orders</h3></div><Link to="/market">Shop produce <ArrowRight size={16} /></Link></div><Table rows={[['ORD-2834', 'Vegetables basket', '7.5 kg', '৳1,840', 'Delivered'], ['ORD-2812', 'Seasonal fruits', '5 kg', '৳2,260', 'Delivered'], ['ORD-2799', 'Rice & eggs', '3 items', '৳1,420', 'Delivered']]} /></article>
+      <article className="panel"><div className="panel-heading"><div><span>Next delivery</span><h3>Tomorrow, 08:30</h3></div></div><div className="queue-list"><div><span>Fresh basket</span><strong>Tomatoes, potatoes & eggs</strong><small>Home delivery · Cashless demo</small></div></div></article>
     </div>
   )
 }
@@ -514,6 +575,7 @@ function Footer() {
 export default function App() {
   const [cart, setCart] = useState<Product[]>([])
   const [cartOpen, setCartOpen] = useState(false)
+  const [authOpen, setAuthOpen] = useState(false)
   const [toast, setToast] = useState('')
   const navigate = useNavigate()
   const location = useLocation()
@@ -531,7 +593,7 @@ export default function App() {
   }
   return (
     <>
-      <Header cartCount={cart.length} onCartOpen={() => setCartOpen(true)} onSearch={() => navigate('/market')} />
+      <Header cartCount={cart.length} onCartOpen={() => setCartOpen(true)} onSearch={() => navigate('/market')} onLogin={() => setAuthOpen(true)} />
       <Routes>
         <Route path="/" element={<Home onAdd={addToCart} />} />
         <Route path="/market" element={<Market onAdd={addToCart} />} />
@@ -539,6 +601,14 @@ export default function App() {
         <Route path="/dashboard/:role" element={<RoleRoute onNotify={notify} />} />
         <Route path="*" element={<Home onAdd={addToCart} />} />
       </Routes>
+      {authOpen && <AuthModal
+        onClose={() => setAuthOpen(false)}
+        onEnter={(role) => {
+          setAuthOpen(false)
+          navigate(`/dashboard/${role}`)
+          notify(`Demo ${role} account ready`)
+        }}
+      />}
       <CartDrawer
         cart={cart}
         open={cartOpen}
