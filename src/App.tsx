@@ -111,6 +111,9 @@ function Header({ cartCount, onCartOpen, onSearch, onLogin, session, onLogout }:
 
 function ProductCard({ product, onAdd }: { product: Product; onAdd: (product: Product, quantity: number) => void }) {
   const [quantity, setQuantity] = useState(1)
+  const updateQuantity = (value: number) => {
+    setQuantity(Math.min(product.stock, Math.max(1, Number.isFinite(value) ? Math.floor(value) : 1)))
+  }
   return (
     <article className="product-card">
       <div className="product-image">
@@ -122,14 +125,22 @@ function ProductCard({ product, onAdd }: { product: Product; onAdd: (product: Pr
         <h3>{product.name}</h3>
         <p>{product.grade} · {product.stock} {product.unit} available</p>
         <div className="product-footer">
-          <strong>৳{product.price}<small>/{product.unit}</small></strong>
+          <div className="product-price"><strong>৳{product.price * quantity}</strong><small>{quantity} {product.unit} · ৳{product.price}/{product.unit}</small></div>
           <div className="product-cart-controls">
             <div className="quantity-control">
-              <button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Decrease quantity">−</button>
-              <span>{quantity}</span>
-              <button type="button" onClick={() => setQuantity((value) => Math.min(product.stock, value + 1))} aria-label="Increase quantity">+</button>
+              <button type="button" onClick={() => updateQuantity(quantity - 1)} aria-label="Decrease quantity">−</button>
+              <input
+                type="number"
+                min="1"
+                max={product.stock}
+                step="1"
+                value={quantity}
+                onChange={(event) => updateQuantity(Number(event.target.value))}
+                aria-label={`${product.name} quantity`}
+              />
+              <button type="button" onClick={() => updateQuantity(quantity + 1)} aria-label="Increase quantity">+</button>
             </div>
-            <button type="button" onClick={() => onAdd(product, quantity)} aria-label={`Add ${quantity} ${product.unit} of ${product.name} to cart`}><ShoppingBag size={18} /></button>
+            <button className="add-cart-button" type="button" onClick={() => onAdd(product, quantity)} aria-label={`Add ${quantity} ${product.unit} of ${product.name} to cart`}><ShoppingBag size={17} /><span>Add to cart</span></button>
           </div>
         </div>
       </div>
@@ -885,7 +896,17 @@ function CartDrawer({ cart, open, onClose, onRemove, onQuantityChange, onCheckou
                 <strong>৳{item.product.price * item.quantity}</strong>
                 <div className="cart-quantity">
                   <button onClick={() => onQuantityChange(index, Math.max(1, item.quantity - 1))} aria-label="Decrease quantity">−</button>
-                  <span>{item.quantity}</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max={item.product.stock}
+                    value={item.quantity}
+                    onChange={(event) => {
+                      const value = Number(event.target.value)
+                      onQuantityChange(index, Math.min(item.product.stock, Math.max(1, Number.isFinite(value) ? Math.floor(value) : 1)))
+                    }}
+                    aria-label={`${item.product.name} cart quantity`}
+                  />
                   <button onClick={() => onQuantityChange(index, Math.min(item.product.stock, item.quantity + 1))} aria-label="Increase quantity">+</button>
                 </div>
                 <button onClick={() => onRemove(index)}>Remove</button>

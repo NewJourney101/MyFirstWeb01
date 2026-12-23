@@ -96,6 +96,12 @@ a { color: inherit; text-decoration: none; }
 .quantity-control { height: 38px; display: flex; align-items: center; border: 1px solid #dfe5dc; border-radius: 20px; overflow: hidden; background: white; }
 .quantity-control button { width: 30px; height: 38px; border: 0; border-radius: 0; background: transparent; color: var(--green); font-size: 16px; }
 .quantity-control span { min-width: 24px; text-align: center; color: var(--dark); font-size: 12px; font-weight: 800; }
+.quantity-control input { width: 34px; height: 36px; border: 0; border-left: 1px solid #edf0ea; border-right: 1px solid #edf0ea; outline: 0; text-align: center; color: var(--dark); font-size: 12px; font-weight: 800; appearance: textfield; }
+.quantity-control input::-webkit-outer-spin-button, .quantity-control input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.product-price { display: flex; flex-direction: column; }
+.product-price strong { color: var(--dark); font-size: 19px; }
+.product-price small { margin-top: 2px; color: #879087; font-size: 9px; }
+.add-cart-button { width: auto !important; display: inline-flex !important; gap: 6px; border-radius: 7px !important; padding: 0 10px; white-space: nowrap; font-size: 10px; font-weight: 800; }
 .audience-section { max-width: 1180px; margin: 82px auto 0; padding: 64px 24px 68px; border-radius: 18px; background: #183e28; }
 .audience-heading { text-align: center; }
 .audience-heading .section-kicker { color: #b4c891; }
@@ -218,6 +224,8 @@ td strong { color: var(--dark); }
 .cart-quantity { display: grid !important; grid-template-columns: repeat(3,28px); height: 30px; margin-top: 7px; border: 1px solid #dde4dc; border-radius: 6px; overflow: hidden; }
 .cart-quantity button { width: 28px; height: 28px; margin: 0; background: transparent; color: var(--green); font-size: 13px; }
 .cart-quantity span { display: grid; place-items: center; color: var(--dark); font-size: 10px; font-weight: 800; }
+.cart-quantity input { width: 28px; height: 28px; border: 0; border-left: 1px solid #edf0ea; border-right: 1px solid #edf0ea; outline: 0; text-align: center; color: var(--dark); font-size: 10px; font-weight: 800; appearance: textfield; }
+.cart-quantity input::-webkit-outer-spin-button, .cart-quantity input::-webkit-inner-spin-button { appearance: none; margin: 0; }
 .cart-footer { padding: 18px 24px; border-top: 1px solid #e7ebe4; }
 .cart-footer > div { display: flex; justify-content: space-between; margin-bottom: 14px; color: #68766a; }
 .cart-footer strong { color: var(--dark); font-size: 18px; }
@@ -512,6 +520,8 @@ td strong { color: var(--dark); }
   .metric-grid { grid-template-columns: 1fr 1fr; }
   .metric-card { min-height: 105px; padding: 14px; }
   .metric-card strong { font-size: 18px; }
+  .product-footer { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .product-cart-controls { width: 100%; justify-content: space-between; }
   .form-row, .model-options, .role-choice { grid-template-columns: 1fr; }
   .role-choice button { min-height: 86px; }
   .listing-row { grid-template-columns: 1fr 1fr; padding: 12px 0; }
