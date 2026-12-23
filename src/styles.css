@@ -290,6 +290,42 @@ td strong { color: var(--dark); }
 .listing-status.pending { color: #9a762c; }
 .listing-remove { border: 0; background: #f3e9e7; color: #934c42; border-radius: 6px; padding: 8px 9px; font-size: 9px; font-weight: 800; }
 .transaction-button { width: 100%; margin-top: 10px; }
+.balance-summary { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin: 12px 0 18px; }
+.balance-summary div { display: flex; flex-direction: column; padding: 12px; border-radius: 8px; background: #f3f6ed; }
+.balance-summary span { color: #879287; font-size: 9px; }
+.balance-summary strong { margin-top: 5px; color: var(--dark); font-size: 14px; }
+.withdrawal-form { display: flex; flex-direction: column; gap: 11px; }
+.withdrawal-form label { display: flex; flex-direction: column; gap: 6px; color: #68766a; font-size: 10px; font-weight: 800; }
+.withdrawal-form input, .withdrawal-form select { height: 42px; border: 1px solid #dde4dc; border-radius: 7px; background: white; padding: 0 10px; }
+.empty-payment { min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #879287; text-align: center; }
+.empty-payment svg { margin-bottom: 8px; color: #78933c; }
+.empty-payment strong { color: var(--dark); }
+.empty-payment span { margin-top: 5px; font-size: 10px; }
+.payment-history { display: flex; flex-direction: column; }
+.payment-history-row { min-height: 68px; display: grid; grid-template-columns: 1.2fr auto; align-items: center; gap: 6px 10px; border-top: 1px solid #edf0ea; }
+.payment-history-row > div { display: flex; flex-direction: column; }
+.payment-history-row strong { color: var(--dark); font-size: 13px; }
+.payment-history-row span { color: #879287; font-size: 9px; }
+.payment-history-row small { grid-column: 1/-1; color: #879287; font-size: 9px; }
+.payment-status { width: fit-content; justify-self: end; padding: 5px 8px; border-radius: 20px; background: #edf3e5; color: var(--green); font-weight: 800; }
+.customer-order-list { display: flex; flex-direction: column; }
+.customer-order { padding: 14px 0; border-top: 1px solid #edf0ea; }
+.order-heading, .order-footer { display: flex; align-items: center; justify-content: space-between; }
+.order-heading > div { display: flex; flex-direction: column; }
+.order-heading strong { color: var(--dark); font-size: 12px; }
+.order-heading span { margin-top: 3px; color: #879287; font-size: 9px; }
+.order-items { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.order-items span { padding: 6px 8px; border-radius: 6px; background: #f3f5ee; color: #68766a; font-size: 9px; }
+.order-footer > span { color: #879287; font-size: 9px; }
+.order-status { color: #9a762c; font-size: 10px; }
+.order-status.delivered { color: var(--green); }
+.order-status.processing { color: #9a762c; }
+.payment-method-list { display: flex; flex-direction: column; gap: 8px; }
+.payment-method-list button { display: flex; flex-direction: column; align-items: flex-start; min-height: 58px; border: 1px solid #dde4dc; border-radius: 8px; background: white; padding: 10px 12px; text-align: left; }
+.payment-method-list strong { color: var(--dark); font-size: 12px; }
+.payment-method-list span { margin-top: 4px; color: #879287; font-size: 9px; }
+.checkout-payment { display: flex; flex-direction: column; align-items: stretch; }
+.checkout-payment select { height: 40px; margin-top: 6px; border: 1px solid #dde4dc; border-radius: 7px; background: white; padding: 0 8px; color: var(--dark); }
 
 .modal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(16,36,23,.55); backdrop-filter: blur(4px); }
 .modal { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow-y: auto; background: white; border-radius: 12px; padding: 24px; }
@@ -436,6 +472,7 @@ td strong { color: var(--dark); }
   .listing-row { grid-template-columns: 1fr 1fr; padding: 12px 0; }
   .listing-name { grid-column: 1/-1; }
   .listing-remove { grid-column: 1/-1; width: fit-content; }
+  .balance-summary { grid-template-columns: 1fr; }
   .footer-main { grid-template-columns: 1fr 1fr; }
   .footer-brand { grid-column: 1/-1; }
   .footer-bottom { height: auto; gap: 8px; flex-direction: column; align-items: flex-start; padding-top: 16px; padding-bottom: 16px; }

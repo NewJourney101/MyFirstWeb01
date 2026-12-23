@@ -479,7 +479,8 @@ function Dashboard({ role, onNotify }: { role: string; onNotify: (message: strin
   const [listingOpen, setListingOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [listingVersion, setListingVersion] = useState(0)
-  const [farmerSection, setFarmerSection] = useState<'overview' | 'listings' | 'offers' | 'transactions'>('overview')
+  const [farmerSection, setFarmerSection] = useState<'overview' | 'listings' | 'offers' | 'transactions' | 'payments'>('overview')
+  const [individualSection, setIndividualSection] = useState<'overview' | 'orders' | 'payments'>('overview')
   const roleName = role === 'farmer' ? 'Farmer' : role === 'individual' ? 'Individual' : role === 'warehouse' ? 'Warehouse Manager' : role === 'industry' ? 'Industrial Buyer' : role === 'business' ? 'Business Buyer' : 'Admin'
   const metrics = role === 'warehouse'
     ? [{ label: 'Inventory on hand', value: '18,420 kg' }, { label: 'Warehouse utilization', value: '68%' }, { label: 'Awaiting inspection', value: '14 batches' }, { label: 'Spoilage risk', value: '3 alerts', tone: 'amber' as const }]
@@ -497,31 +498,36 @@ function Dashboard({ role, onNotify }: { role: string; onNotify: (message: strin
         </div>
         <nav>
           <button className={role === 'farmer' && farmerSection === 'overview' ? 'active' : ''} onClick={() => role === 'farmer' ? setFarmerSection('overview') : onNotify('Overview is ready')}><span>Overview</span></button>
-          {role === 'farmer' && <><button className={farmerSection === 'listings' ? 'active' : ''} onClick={() => setFarmerSection('listings')}><PackageCheck />My listings</button><button className={farmerSection === 'offers' ? 'active' : ''} onClick={() => setFarmerSection('offers')}><HandCoins />Offers</button><button className={farmerSection === 'transactions' ? 'active' : ''} onClick={() => setFarmerSection('transactions')}><ClipboardList />Transactions</button></>}
+          {role === 'farmer' && <><button className={farmerSection === 'listings' ? 'active' : ''} onClick={() => setFarmerSection('listings')}><PackageCheck />My listings</button><button className={farmerSection === 'offers' ? 'active' : ''} onClick={() => setFarmerSection('offers')}><HandCoins />Offers</button><button className={farmerSection === 'transactions' ? 'active' : ''} onClick={() => setFarmerSection('transactions')}><ClipboardList />Transactions</button><button className={farmerSection === 'payments' ? 'active' : ''} onClick={() => setFarmerSection('payments')}><HandCoins />Payments</button></>}
           {role === 'warehouse' && <><button onClick={() => onNotify('Inventory loaded')}><Warehouse />Inventory</button><button onClick={() => onNotify('Receiving queue loaded')}><PackageCheck />Receiving</button><button onClick={() => onNotify('Stock movements loaded')}><ClipboardList />Stock movements</button></>}
           {(role === 'admin') && <><button onClick={() => onNotify('Users loaded')}><CircleUserRound />Users</button><button onClick={() => onNotify('Inventory loaded')}><PackageCheck />Inventory</button><button onClick={() => onNotify('Warehouses loaded')}><Building2 />Warehouses</button><button onClick={() => onNotify('Payments loaded')}><HandCoins />Payments</button></>}
           {(role === 'business' || role === 'industry') && <><button onClick={() => onNotify('Marketplace loaded')}><PackageCheck />Marketplace</button><button onClick={() => onNotify('Procurement requests loaded')}><ClipboardList />Procurement requests</button><button onClick={() => onNotify('Contracts loaded')}><Building2 />Contracts</button></>}
-          {role === 'individual' && <><button onClick={() => onNotify('Fresh market opened')}><PackageCheck />Shop fresh</button><button onClick={() => onNotify('My orders loaded')}><ShoppingBag />My orders</button><button onClick={() => onNotify('Delivery addresses loaded')}><Warehouse />Addresses</button></>}
+          {role === 'individual' && <><button onClick={() => setIndividualSection('overview')}><PackageCheck />Overview</button><button className={individualSection === 'orders' ? 'active' : ''} onClick={() => setIndividualSection('orders')}><ShoppingBag />My orders</button><button className={individualSection === 'payments' ? 'active' : ''} onClick={() => setIndividualSection('payments')}><HandCoins />Payments</button></>}
         </nav>
       </aside>
       <section className="dashboard-main">
-        <div className="dashboard-top"><div><span>Welcome back</span><h1>{roleName} {role === 'farmer' ? ({ overview: 'overview', listings: 'my listings', offers: 'offers', transactions: 'transactions' }[farmerSection]) : 'overview'}</h1></div><div className="notification-area"><button className="icon-button" onClick={() => setNotificationsOpen((open) => !open)} aria-label="Notifications"><Bell size={19} /></button>{role === 'farmer' && <button className="primary-button" onClick={() => setListingOpen(true)}>Add listing <ArrowRight size={17} /></button>}
+        <div className="dashboard-top"><div><span>Welcome back</span><h1>{roleName} {role === 'farmer' ? ({ overview: 'overview', listings: 'my listings', offers: 'offers', transactions: 'transactions', payments: 'payments' }[farmerSection]) : role === 'individual' ? ({ overview: 'overview', orders: 'orders', payments: 'payments' }[individualSection]) : 'overview'}</h1></div><div className="notification-area"><button className="icon-button" onClick={() => setNotificationsOpen((open) => !open)} aria-label="Notifications"><Bell size={19} /></button>{role === 'farmer' && <button className="primary-button" onClick={() => setListingOpen(true)}>Add listing <ArrowRight size={17} /></button>}
           {notificationsOpen && <div className="notification-popover"><strong>Notifications</strong><span>3 payments and inventory updates are ready.</span><button onClick={() => { setNotificationsOpen(false); onNotify('All notifications marked as read') }}>Mark as read</button></div>}
         </div></div>
         <div className="metric-grid">{metrics.map((metric) => <article key={metric.label} className={`metric-card ${metric.tone || ''}`}><span>{metric.label}</span><strong>{metric.value}</strong><small>{metric.tone === 'amber' ? 'Needs attention' : 'Updated now'}</small></article>)}</div>
-        {role === 'warehouse' ? <WarehousePanel onNotify={onNotify} /> : role === 'farmer' ? <FarmerPanel section={farmerSection} listingVersion={listingVersion} onNotify={onNotify} /> : role === 'industry' ? <IndustryPanel onNotify={onNotify} /> : role === 'business' ? <BusinessPanel onNotify={onNotify} /> : role === 'individual' ? <IndividualPanel onNotify={onNotify} /> : <AdminPanel onNotify={onNotify} />}
+        {role === 'warehouse' ? <WarehousePanel onNotify={onNotify} /> : role === 'farmer' ? <FarmerPanel section={farmerSection} listingVersion={listingVersion} onNotify={onNotify} /> : role === 'industry' ? <IndustryPanel onNotify={onNotify} /> : role === 'business' ? <BusinessPanel onNotify={onNotify} /> : role === 'individual' ? <IndividualPanel section={individualSection} onNotify={onNotify} /> : <AdminPanel onNotify={onNotify} />}
       </section>
       {listingOpen && <ListingModal onClose={() => setListingOpen(false)} onSaved={(message) => { setListingVersion((version) => version + 1); setFarmerSection('listings'); onNotify(message) }} />}
     </main>
   )
 }
 
-function FarmerPanel({ section, listingVersion, onNotify }: { section: 'overview' | 'listings' | 'offers' | 'transactions'; listingVersion: number; onNotify: (message: string) => void }) {
+function FarmerPanel({ section, listingVersion, onNotify }: { section: 'overview' | 'listings' | 'offers' | 'transactions' | 'payments'; listingVersion: number; onNotify: (message: string) => void }) {
   const [offers, setOffers] = useState([
     { id: 1, lot: 'Premium Tomatoes · 600 kg', buyer: 'Delta Agro Traders', price: 72, status: 'Pending' },
     { id: 2, lot: 'Premium Tomatoes · 600 kg', buyer: 'GreenChain Foods', price: 69, status: 'Pending' },
     { id: 3, lot: 'Premium Tomatoes · 600 kg', buyer: 'Rahman Wholesale', price: 75, status: 'Pending' },
   ])
+  const [withdrawAmount, setWithdrawAmount] = useState('')
+  const [withdrawMethod, setWithdrawMethod] = useState('Bank account')
+  const withdrawalHistory = JSON.parse(localStorage.getItem('farm2home-withdrawals') || '[]') as Array<{ amount: number; method: string; date: string }>
+  const withdrawn = withdrawalHistory.reduce((sum, item) => sum + item.amount, 0)
+  const availableBalance = 24800 - withdrawn
   const highestId = offers.reduce((highest, offer) => offer.status === 'Pending' && offer.price > highest.price ? offer : highest, offers[0]).id
   const savedListings = JSON.parse(localStorage.getItem('farm2home-listings') || '[]') as Array<{
     name: string
@@ -607,6 +613,56 @@ function FarmerPanel({ section, listingVersion, onNotify }: { section: 'overview
     )
   }
 
+  if (section === 'payments') {
+    return (
+      <div className="dashboard-grid">
+        <article className="panel">
+          <div className="panel-heading"><div><span>Available to withdraw</span><h3>৳{availableBalance.toLocaleString()}</h3></div></div>
+          <div className="balance-summary">
+            <div><span>Pending settlement</span><strong>৳24,800</strong></div>
+            <div><span>Withdrawn</span><strong>৳{withdrawn.toLocaleString()}</strong></div>
+            <div><span>Available balance</span><strong>৳{availableBalance.toLocaleString()}</strong></div>
+          </div>
+          <form className="withdrawal-form" onSubmit={(event) => {
+            event.preventDefault()
+            const amount = Number(withdrawAmount)
+            if (!Number.isFinite(amount) || amount <= 0 || amount > availableBalance) {
+              onNotify('Enter a valid amount within your available balance.')
+              return
+            }
+            const withdrawal = { amount, method: withdrawMethod, date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) }
+            localStorage.setItem('farm2home-withdrawals', JSON.stringify([...withdrawalHistory, withdrawal]))
+            setWithdrawAmount('')
+            onNotify(`৳${amount.toLocaleString()} withdrawal request submitted.`)
+          }}>
+            <label>Withdrawal amount
+              <input type="number" min="1" max={availableBalance} value={withdrawAmount} onChange={(event) => setWithdrawAmount(event.target.value)} placeholder="Enter amount" required />
+            </label>
+            <label>Payment method
+              <select value={withdrawMethod} onChange={(event) => setWithdrawMethod(event.target.value)}>
+                <option>Bank account</option>
+                <option>bKash</option>
+                <option>Nagad</option>
+                <option>Rocket</option>
+              </select>
+            </label>
+            <button className="primary-button" type="submit">Withdraw funds <ArrowRight size={16} /></button>
+          </form>
+        </article>
+        <article className="panel">
+          <div className="panel-heading"><div><span>Withdrawal history</span><h3>Recent payouts</h3></div></div>
+          {withdrawalHistory.length === 0 ? (
+            <div className="empty-payment"><HandCoins /><strong>No withdrawals yet</strong><span>Your payout requests will appear here.</span></div>
+          ) : (
+            <div className="payment-history">{[...withdrawalHistory].reverse().map((item, index) => (
+              <div className="payment-history-row" key={`${item.date}-${index}`}><div><strong>৳{item.amount.toLocaleString()}</strong><span>{item.method}</span></div><span className="payment-status">Processing</span><small>{item.date}</small></div>
+            ))}</div>
+          )}
+        </article>
+      </div>
+    )
+  }
+
   return (
     <div className="dashboard-grid">
       <article className="panel wide"><div className="panel-heading"><div><span>B2B bids</span><h3>Offers for premium tomatoes</h3></div><button onClick={() => onNotify('All B2B bids refreshed')}>Refresh bids</button></div><div className="bid-list">{offers.map((offer) => <div className="bid-row" key={offer.id}><div className="bid-buyer"><strong>{offer.buyer}</strong><span>{offer.lot}</span></div><div className="bid-price"><strong>৳{offer.price}/kg</strong>{offer.status === 'Pending' && offer.id === highestId && <span className="highest-pill">Highest bid</span>}</div><div className="bid-actions">{offer.status === 'Pending' ? <><button className="accept-button" onClick={() => decide(offer.id, 'Accepted')}>Accept</button><button className="reject-button" onClick={() => decide(offer.id, 'Rejected')}>Reject</button></> : <span className={`bid-status ${offer.status.toLowerCase()}`}>{offer.status}</span>}</div></div>)}</div></article>
@@ -616,11 +672,59 @@ function FarmerPanel({ section, listingVersion, onNotify }: { section: 'overview
   )
 }
 
-function IndividualPanel({ onNotify }: { onNotify: (message: string) => void }) {
+function IndividualPanel({ section, onNotify }: { section: 'overview' | 'orders' | 'payments'; onNotify: (message: string) => void }) {
+  const savedOrders = JSON.parse(localStorage.getItem('farm2home-orders') || '[]') as Array<{ id: string; items: string[]; total: number; method: string; date: string }>
+  const defaultOrders = [
+    { id: 'ORD-2834', items: ['Premium Red Tomatoes · 3 kg', 'Fresh Potatoes · 4.5 kg'], total: 393, method: 'Cash on delivery', date: '22 Dec 2026', status: 'Delivered' },
+    { id: 'ORD-2812', items: ['Seasonal Mangoes · 5 kg'], total: 725, method: 'bKash', date: '18 Dec 2026', status: 'Delivered' },
+  ]
+  const recentOrders = [
+    ...savedOrders.map((order) => ({ ...order, status: 'Processing' })),
+    ...defaultOrders,
+  ]
+
+  if (section === 'payments') {
+    const payments = [
+      ...savedOrders.map((order) => ({ id: order.id, amount: order.total, method: order.method, date: order.date, status: 'Paid' })),
+      { id: 'ORD-2812', amount: 725, method: 'bKash', date: '18 Dec 2026', status: 'Paid' },
+      { id: 'ORD-2799', amount: 1420, method: 'Cash on delivery', date: '12 Dec 2026', status: 'Paid' },
+    ]
+    return (
+      <div className="dashboard-grid">
+        <article className="panel wide">
+          <div className="panel-heading"><div><span>Payment history</span><h3>Your payments</h3></div></div>
+          <div className="payment-history">{payments.map((payment, index) => (
+            <div className="payment-history-row" key={`${payment.id}-${index}`}><div><strong>৳{payment.amount.toLocaleString()}</strong><span>{payment.method}</span></div><span className="payment-status">{payment.status}</span><small>{payment.id} · {payment.date}</small></div>
+          ))}</div>
+        </article>
+        <article className="panel">
+          <div className="panel-heading"><div><span>Available payment methods</span><h3>Checkout options</h3></div></div>
+          <div className="payment-method-list"><button onClick={() => onNotify('bKash selected for future checkout')}><strong>bKash</strong><span>Pay with mobile wallet</span></button><button onClick={() => onNotify('Nagad selected for future checkout')}><strong>Nagad</strong><span>Pay with mobile wallet</span></button><button onClick={() => onNotify('Cash on delivery selected')}><strong>Cash on delivery</strong><span>Pay when items arrive</span></button></div>
+        </article>
+      </div>
+    )
+  }
+
   return (
     <div className="dashboard-grid">
-      <article className="panel wide"><div className="panel-heading"><div><span>Fresh shopping</span><h3>Recent orders</h3></div><Link to="/market">Shop produce <ArrowRight size={16} /></Link></div><Table rows={[['ORD-2834', 'Vegetables basket', '7.5 kg', '৳1,840', 'Delivered'], ['ORD-2812', 'Seasonal fruits', '5 kg', '৳2,260', 'Delivered'], ['ORD-2799', 'Rice & eggs', '3 items', '৳1,420', 'Delivered']]} /></article>
-      <article className="panel"><div className="panel-heading"><div><span>Next delivery</span><h3>Tomorrow, 08:30</h3></div></div><div className="queue-list"><div><span>Fresh basket</span><strong>Tomatoes, potatoes & eggs</strong><small>Home delivery · Cashless payment</small></div></div></article>
+      <article className="panel wide">
+        <div className="panel-heading"><div><span>{section === 'orders' ? 'All purchases' : 'Fresh shopping'}</span><h3>{section === 'orders' ? 'My orders' : 'Recent orders'}</h3></div><Link to="/market">Shop produce <ArrowRight size={16} /></Link></div>
+        {recentOrders.length === 0 ? (
+          <div className="empty-payment"><ShoppingBag /><strong>No orders yet</strong><span>Add fresh products from the marketplace.</span></div>
+        ) : (
+          <div className="customer-order-list">{recentOrders.map((order) => (
+            <div className="customer-order" key={order.id}>
+              <div className="order-heading"><div><strong>{order.id}</strong><span>{order.date}</span></div><strong className="order-total">৳{order.total.toLocaleString()}</strong></div>
+              <div className="order-items">{order.items.map((item) => <span key={item}>{item}</span>)}</div>
+              <div className="order-footer"><span>{order.method}</span><strong className={`order-status ${order.status.toLowerCase()}`}>{order.status}</strong></div>
+            </div>
+          ))}</div>
+        )}
+      </article>
+      <article className="panel">
+        <div className="panel-heading"><div><span>Next delivery</span><h3>Tomorrow, 08:30</h3></div></div>
+        <div className="queue-list"><div><span>Fresh basket</span><strong>Tomatoes, potatoes & eggs</strong><small>Home delivery · Cashless payment</small></div></div>
+      </article>
     </div>
   )
 }
@@ -685,6 +789,7 @@ function CartDrawer({ cart, open, onClose, onRemove, onCheckout, onNotify }: {
   onCheckout: () => void
   onNotify: (message: string) => void
 }) {
+  const [paymentMethod, setPaymentMethod] = useState('Cash on delivery')
   if (!open) return null
   const total = cart.reduce((sum, product) => sum + product.price, 0)
   return (
@@ -696,7 +801,23 @@ function CartDrawer({ cart, open, onClose, onRemove, onCheckout, onNotify }: {
             <div className="cart-item" key={`${product.id}-${index}`}><SafeImage src={product.image} alt="" /><div><strong>{product.name}</strong><span>{product.origin} · {product.unit}</span></div><div><strong>৳{product.price}</strong><button onClick={() => onRemove(index)}>Remove</button></div></div>
           ))}
         </div>
-        {cart.length > 0 && <div className="cart-footer"><div><span>Subtotal</span><strong>৳{total}</strong></div><button className="primary-button" onClick={() => { onCheckout(); onNotify('Checkout completed successfully') }}>Checkout</button></div>}
+        {cart.length > 0 && <div className="cart-footer">
+          <div className="checkout-payment"><span>Payment method</span><select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}><option>Cash on delivery</option><option>bKash</option><option>Nagad</option><option>Rocket</option></select></div>
+          <div><span>Subtotal</span><strong>৳{total}</strong></div>
+          <button className="primary-button" onClick={() => {
+            const savedOrders = JSON.parse(localStorage.getItem('farm2home-orders') || '[]') as Array<unknown>
+            const order = {
+              id: `ORD-${Math.floor(1000 + Math.random() * 8999)}`,
+              items: cart.map((product) => `${product.name} · ${product.unit}`),
+              total,
+              method: paymentMethod,
+              date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+            }
+            localStorage.setItem('farm2home-orders', JSON.stringify([order, ...savedOrders]))
+            onCheckout()
+            onNotify(`Payment and order completed with ${paymentMethod}`)
+          }}>Pay ৳{total}</button>
+        </div>}
       </aside>
     </div>
   )
