@@ -98,6 +98,8 @@ a { color: inherit; text-decoration: none; }
 .quantity-control span { min-width: 24px; text-align: center; color: var(--dark); font-size: 12px; font-weight: 800; }
 .quantity-control input { width: 34px; height: 36px; border: 0; border-left: 1px solid #edf0ea; border-right: 1px solid #edf0ea; outline: 0; text-align: center; color: var(--dark); font-size: 12px; font-weight: 800; appearance: textfield; }
 .quantity-control input::-webkit-outer-spin-button, .quantity-control input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.pack-size-select { display: flex; flex-direction: column; gap: 4px; color: #879287; font-size: 9px; font-weight: 700; }
+.pack-size-select select { height: 38px; min-width: 78px; border: 1px solid #dfe5dc; border-radius: 7px; background: white; color: var(--dark); padding: 0 7px; font-size: 10px; font-weight: 800; }
 .product-price { display: flex; flex-direction: column; }
 .product-price strong { color: var(--dark); font-size: 19px; }
 .product-price small { margin-top: 2px; color: #879087; font-size: 9px; }

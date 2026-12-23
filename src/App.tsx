@@ -110,10 +110,13 @@ function Header({ cartCount, onCartOpen, onSearch, onLogin, session, onLogout }:
 }
 
 function ProductCard({ product, onAdd }: { product: Product; onAdd: (product: Product, quantity: number) => void }) {
-  const [quantity, setQuantity] = useState(1)
-  const updateQuantity = (value: number) => {
-    setQuantity(Math.min(product.stock, Math.max(1, Number.isFinite(value) ? Math.floor(value) : 1)))
-  }
+  const matchingListing = (JSON.parse(localStorage.getItem('farm2home-listings') || '[]') as Array<{ name: string; packSize?: number }>).find((listing) => listing.name === product.name)
+  const kgProduct = product.unit === 'kg'
+  const [packKg, setPackKg] = useState(matchingListing?.packSize || (kgProduct ? 0.25 : 1))
+  const [packs, setPacks] = useState(1)
+  const quantity = kgProduct ? packKg * packs : packs
+  const updatePacks = (value: number) => setPacks(Math.min(Math.floor(product.stock / (kgProduct ? packKg : 1)), Math.max(1, Number.isFinite(value) ? Math.floor(value) : 1)))
+  const packLabel = kgProduct ? (packKg >= 1 ? `${packKg} kg` : `${packKg * 1000} g`) : `1 ${product.unit}`
   return (
     <article className="product-card">
       <div className="product-image">
@@ -125,22 +128,30 @@ function ProductCard({ product, onAdd }: { product: Product; onAdd: (product: Pr
         <h3>{product.name}</h3>
         <p>{product.grade} · {product.stock} {product.unit} available</p>
         <div className="product-footer">
-          <div className="product-price"><strong>৳{product.price * quantity}</strong><small>{quantity} {product.unit} · ৳{product.price}/{product.unit}</small></div>
+          <div className="product-price"><strong>৳{Math.round(product.price * quantity)}</strong><small>{kgProduct ? `${quantity * 1000 >= 1000 ? `${quantity} kg` : `${quantity * 1000} g`} · ৳${product.price}/kg` : `${packs} ${product.unit} · ৳${product.price}/${product.unit}`}</small></div>
           <div className="product-cart-controls">
+            {kgProduct && (
+              <label className="pack-size-select">
+                Pack size
+                <select value={packKg} onChange={(event) => { setPackKg(Number(event.target.value)); setPacks(1) }}>
+                  {[0.25, 0.5, 1].map((size) => <option value={size} key={size}>{size >= 1 ? `${size} kg` : `${size * 1000} g`}</option>)}
+                </select>
+              </label>
+            )}
             <div className="quantity-control">
-              <button type="button" onClick={() => updateQuantity(quantity - 1)} aria-label="Decrease quantity">−</button>
+              <button type="button" onClick={() => updatePacks(packs - 1)} aria-label="Decrease quantity">−</button>
               <input
                 type="number"
                 min="1"
-                max={product.stock}
+                max={Math.floor(product.stock / (kgProduct ? packKg : 1))}
                 step="1"
-                value={quantity}
-                onChange={(event) => updateQuantity(Number(event.target.value))}
+                value={packs}
+                onChange={(event) => updatePacks(Number(event.target.value))}
                 aria-label={`${product.name} quantity`}
               />
-              <button type="button" onClick={() => updateQuantity(quantity + 1)} aria-label="Increase quantity">+</button>
+              <button type="button" onClick={() => updatePacks(packs + 1)} aria-label="Increase quantity">+</button>
             </div>
-            <button className="add-cart-button" type="button" onClick={() => onAdd(product, quantity)} aria-label={`Add ${quantity} ${product.unit} of ${product.name} to cart`}><ShoppingBag size={17} /><span>Add to cart</span></button>
+            <button className="add-cart-button" type="button" onClick={() => onAdd(product, quantity)} aria-label={`Add ${packs} pack(s) of ${packLabel} ${product.name} to cart`}><ShoppingBag size={17} /><span>Add to cart</span></button>
           </div>
         </div>
       </div>
@@ -456,6 +467,7 @@ function AuthModal({ onClose, onEnter }: { onClose: () => void; onEnter: (role: 
 
 function ListingModal({ onClose, onSaved }: { onClose: () => void; onSaved: (message: string) => void }) {
   const [model, setModel] = useState('both')
+  const [packSize, setPackSize] = useState(0.25)
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
@@ -468,6 +480,7 @@ function ListingModal({ onClose, onSaved }: { onClose: () => void; onSaved: (mes
       price: form.get('price'),
       harvestDate: form.get('harvestDate'),
       model,
+      packSize,
     }
     const saved = JSON.parse(localStorage.getItem('farm2home-listings') || '[]') as unknown[]
     localStorage.setItem('farm2home-listings', JSON.stringify([...saved, listing]))
@@ -482,6 +495,7 @@ function ListingModal({ onClose, onSaved }: { onClose: () => void; onSaved: (mes
           <label>Product name<input name="name" required placeholder="e.g. Premium red tomatoes" /></label>
           <div className="form-row"><label>Category<select name="category"><option>Vegetables</option><option>Fruits</option><option>Rice & Grains</option></select></label><label>Grade<select name="grade"><option>Grade A</option><option>Grade B</option><option>Premium</option></select></label></div>
           <div className="form-row"><label>Available quantity<input name="quantity" type="number" required min="1" placeholder="500" /></label><label>Unit<select name="unit"><option>kg</option><option>piece</option><option>dozen</option></select></label></div>
+          <div className="form-row"><label>Minimum / package size<select value={packSize} onChange={(event) => setPackSize(Number(event.target.value))}><option value={0.25}>250 g</option><option value={0.5}>500 g</option><option value={1}>1 kg</option></select></label><label>Customer can select<select disabled><option>250 g, 500 g, 1 kg</option></select></label></div>
           <div className="form-row"><label>Expected price (৳)<input name="price" type="number" required min="1" placeholder="65" /></label><label>Harvest date<input name="harvestDate" type="date" required /></label></div>
           <fieldset><legend>Preferred selling model</legend>
             <div className="model-options">
