@@ -39,6 +39,8 @@ const categories = [
   { name: 'Dairy & Eggs', count: '35+ items', icon: Store, image: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=700&q=85' },
 ]
 
+type CartItem = { product: Product; quantity: number }
+
 function WheatIcon({ size = 24 }: { size?: number }) {
   return <Leaf size={size} />
 }
@@ -106,7 +108,8 @@ function Header({ cartCount, onCartOpen, onSearch, onLogin, session, onLogout }:
   )
 }
 
-function ProductCard({ product, onAdd }: { product: Product; onAdd: (product: Product) => void }) {
+function ProductCard({ product, onAdd }: { product: Product; onAdd: (product: Product, quantity: number) => void }) {
+  const [quantity, setQuantity] = useState(1)
   return (
     <article className="product-card">
       <div className="product-image">
@@ -119,14 +122,21 @@ function ProductCard({ product, onAdd }: { product: Product; onAdd: (product: Pr
         <p>{product.grade} · {product.stock} {product.unit} available</p>
         <div className="product-footer">
           <strong>৳{product.price}<small>/{product.unit}</small></strong>
-          <button onClick={() => onAdd(product)} aria-label={`Add ${product.name} to cart`}><ShoppingBag size={18} /></button>
+          <div className="product-cart-controls">
+            <div className="quantity-control">
+              <button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Decrease quantity">−</button>
+              <span>{quantity}</span>
+              <button type="button" onClick={() => setQuantity((value) => Math.min(product.stock, value + 1))} aria-label="Increase quantity">+</button>
+            </div>
+            <button type="button" onClick={() => onAdd(product, quantity)} aria-label={`Add ${quantity} ${product.unit} of ${product.name} to cart`}><ShoppingBag size={18} /></button>
+          </div>
         </div>
       </div>
     </article>
   )
 }
 
-function Home({ onAdd }: { onAdd: (product: Product) => void }) {
+function Home({ onAdd }: { onAdd: (product: Product, quantity: number) => void }) {
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
   return (
@@ -227,7 +237,7 @@ function Home({ onAdd }: { onAdd: (product: Product) => void }) {
   )
 }
 
-function Market({ onAdd }: { onAdd: (product: Product) => void }) {
+function Market({ onAdd }: { onAdd: (product: Product, quantity: number) => void }) {
   const [searchParams] = useSearchParams()
   const initialCategory = searchParams.get('category')
   const [category, setCategory] = useState(initialCategory || 'All')
@@ -781,43 +791,108 @@ function Table({ rows }: { rows: string[][] }) {
   )
 }
 
-function CartDrawer({ cart, open, onClose, onRemove, onCheckout, onNotify }: {
-  cart: Product[]
+function CheckoutPage({ cart, onComplete, onBack }: { cart: CartItem[]; onComplete: () => void; onBack: () => void }) {
+  const navigate = useNavigate()
+  const [paymentMethod, setPaymentMethod] = useState('Cash on delivery')
+  const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0)
+  const deliveryFee = subtotal >= 1000 ? 0 : 80
+  const total = subtotal + deliveryFee
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const delivery = {
+      name: String(form.get('name') || ''),
+      phone: String(form.get('phone') || ''),
+      address: String(form.get('address') || ''),
+      area: String(form.get('area') || ''),
+      notes: String(form.get('notes') || ''),
+    }
+    const savedOrders = JSON.parse(localStorage.getItem('farm2home-orders') || '[]') as Array<unknown>
+    const order = {
+      id: `ORD-${Math.floor(1000 + Math.random() * 8999)}`,
+      items: cart.map((item) => `${item.product.name} · ${item.quantity} ${item.product.unit}`),
+      subtotal,
+      deliveryFee,
+      total,
+      method: paymentMethod,
+      delivery,
+      date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+    }
+    localStorage.setItem('farm2home-orders', JSON.stringify([order, ...savedOrders]))
+    onComplete()
+    navigate('/dashboard/individual')
+  }
+
+  return (
+    <main className="checkout-page">
+      <button className="checkout-back" type="button" onClick={onBack}><ArrowRight size={16} /> Back to shopping</button>
+      <div className="checkout-heading"><span className="section-kicker">Secure checkout</span><h1>Delivery & payment</h1></div>
+      {cart.length === 0 ? (
+        <div className="checkout-empty"><ShoppingBag /><h2>Your cart is empty</h2><button className="primary-button" onClick={onBack}>Browse products</button></div>
+      ) : (
+        <form className="checkout-layout" onSubmit={submit}>
+          <section className="checkout-form">
+            <div className="checkout-section-heading"><span>01</span><div><strong>Delivery details</strong><small>Where should we send your order?</small></div></div>
+            <div className="form-row"><label>Full name<input name="name" required placeholder="Customer name" /></label><label>Phone number<input name="phone" type="tel" required placeholder="01XXXXXXXXX" /></label></div>
+            <label>Full address<input name="address" required placeholder="House, road, and area" /></label>
+            <div className="form-row"><label>City / area<select name="area"><option>Dhaka</option><option>Chattogram</option><option>Rajshahi</option><option>Khulna</option><option>Bogura</option></select></label><label>Delivery time<select name="time"><option>Anytime</option><option>Morning · 8 AM–12 PM</option><option>Afternoon · 12 PM–5 PM</option><option>Evening · 5 PM–9 PM</option></select></label></div>
+            <label>Delivery notes<textarea name="notes" rows={3} placeholder="Optional delivery instructions" /></label>
+
+            <div className="checkout-section-heading"><span>02</span><div><strong>Payment method</strong><small>Choose how you want to pay</small></div></div>
+            <div className="checkout-payment-options">
+              <button type="button" className={paymentMethod === 'Cash on delivery' ? 'selected' : ''} onClick={() => setPaymentMethod('Cash on delivery')}><strong>Cash on delivery</strong><span>Pay when the order arrives</span></button>
+              <button type="button" className={paymentMethod === 'bKash' ? 'selected' : ''} onClick={() => setPaymentMethod('bKash')}><strong>bKash</strong><span>Pay with bKash mobile wallet</span></button>
+              <button type="button" className={paymentMethod === 'Nagad' ? 'selected' : ''} onClick={() => setPaymentMethod('Nagad')}><strong>Nagad</strong><span>Pay with Nagad mobile wallet</span></button>
+              <button type="button" className={paymentMethod === 'Rocket' ? 'selected' : ''} onClick={() => setPaymentMethod('Rocket')}><strong>Rocket</strong><span>Pay with Rocket mobile wallet</span></button>
+            </div>
+          </section>
+          <aside className="order-summary">
+            <h2>Order summary</h2>
+            <div className="summary-items">{cart.map((item) => (
+              <div className="summary-item" key={item.product.id}><SafeImage src={item.product.image} alt="" /><div><strong>{item.product.name}</strong><span>{item.quantity} {item.product.unit} × ৳{item.product.price}</span></div><strong>৳{item.product.price * item.quantity}</strong></div>
+            ))}</div>
+            <div className="summary-totals"><div><span>Subtotal</span><strong>৳{subtotal}</strong></div><div><span>Delivery fee</span><strong>{deliveryFee === 0 ? 'Free' : `৳${deliveryFee}`}</strong></div><div className="summary-total"><span>Total</span><strong>৳{total}</strong></div></div>
+            <button className="primary-button" type="submit">{paymentMethod === 'Cash on delivery' ? 'Place COD order' : `Pay ৳${total} with ${paymentMethod}`} <ArrowRight size={17} /></button>
+          </aside>
+        </form>
+      )}
+    </main>
+  )
+}
+
+function CartDrawer({ cart, open, onClose, onRemove, onQuantityChange, onCheckout }: {
+  cart: CartItem[]
   open: boolean
   onClose: () => void
   onRemove: (index: number) => void
+  onQuantityChange: (index: number, quantity: number) => void
   onCheckout: () => void
-  onNotify: (message: string) => void
 }) {
-  const [paymentMethod, setPaymentMethod] = useState('Cash on delivery')
   if (!open) return null
-  const total = cart.reduce((sum, product) => sum + product.price, 0)
+  const total = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0)
   return (
     <div className="cart-backdrop" onMouseDown={onClose}>
       <aside className="cart-drawer" onMouseDown={(event) => event.stopPropagation()} aria-label="Shopping cart">
         <div className="cart-heading"><div><span className="section-kicker">Your cart</span><h2>{cart.length} items</h2></div><button onClick={onClose} aria-label="Close cart"><X /></button></div>
         <div className="cart-items">
-          {cart.length === 0 ? <div className="empty-cart"><ShoppingBag /><strong>Your cart is empty</strong><span>Add fresh products from the marketplace.</span></div> : cart.map((product, index) => (
-            <div className="cart-item" key={`${product.id}-${index}`}><SafeImage src={product.image} alt="" /><div><strong>{product.name}</strong><span>{product.origin} · {product.unit}</span></div><div><strong>৳{product.price}</strong><button onClick={() => onRemove(index)}>Remove</button></div></div>
+          {cart.length === 0 ? <div className="empty-cart"><ShoppingBag /><strong>Your cart is empty</strong><span>Add fresh products from the marketplace.</span></div> : cart.map((item, index) => (
+            <div className="cart-item" key={`${item.product.id}-${index}`}>
+              <SafeImage src={item.product.image} alt="" />
+              <div><strong>{item.product.name}</strong><span>{item.product.origin} · {item.product.unit}</span></div>
+              <div>
+                <strong>৳{item.product.price * item.quantity}</strong>
+                <div className="cart-quantity">
+                  <button onClick={() => onQuantityChange(index, Math.max(1, item.quantity - 1))} aria-label="Decrease quantity">−</button>
+                  <span>{item.quantity}</span>
+                  <button onClick={() => onQuantityChange(index, Math.min(item.product.stock, item.quantity + 1))} aria-label="Increase quantity">+</button>
+                </div>
+                <button onClick={() => onRemove(index)}>Remove</button>
+              </div>
+            </div>
           ))}
         </div>
-        {cart.length > 0 && <div className="cart-footer">
-          <div className="checkout-payment"><span>Payment method</span><select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}><option>Cash on delivery</option><option>bKash</option><option>Nagad</option><option>Rocket</option></select></div>
-          <div><span>Subtotal</span><strong>৳{total}</strong></div>
-          <button className="primary-button" onClick={() => {
-            const savedOrders = JSON.parse(localStorage.getItem('farm2home-orders') || '[]') as Array<unknown>
-            const order = {
-              id: `ORD-${Math.floor(1000 + Math.random() * 8999)}`,
-              items: cart.map((product) => `${product.name} · ${product.unit}`),
-              total,
-              method: paymentMethod,
-              date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-            }
-            localStorage.setItem('farm2home-orders', JSON.stringify([order, ...savedOrders]))
-            onCheckout()
-            onNotify(`Payment and order completed with ${paymentMethod}`)
-          }}>Pay ৳{total}</button>
-        </div>}
+        {cart.length > 0 && <div className="cart-footer"><div><span>Subtotal</span><strong>৳{total}</strong></div><button className="primary-button" onClick={onCheckout}>Checkout <ArrowRight size={17} /></button></div>}
       </aside>
     </div>
   )
@@ -833,7 +908,7 @@ function Footer() {
 }
 
 export default function App() {
-  const [cart, setCart] = useState<Product[]>([])
+  const [cart, setCart] = useState<CartItem[]>([])
   const [cartOpen, setCartOpen] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
   const [toast, setToast] = useState('')
@@ -853,7 +928,15 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
   }, [location.pathname, location.hash])
-  const addToCart = (product: Product) => setCart((items) => [...items, product])
+  const addToCart = (product: Product, quantity: number) => setCart((items) => {
+    const existing = items.find((item) => item.product.id === product.id)
+    if (existing) {
+      return items.map((item) => item.product.id === product.id
+        ? { ...item, quantity: Math.min(product.stock, item.quantity + quantity) }
+        : item)
+    }
+    return [...items, { product, quantity }]
+  })
   const notify = (message: string) => {
     setToast(message)
     window.setTimeout(() => setToast(''), 2600)
@@ -877,6 +960,7 @@ export default function App() {
         <Route path="/" element={<Home onAdd={addToCart} />} />
         <Route path="/market" element={<Market onAdd={addToCart} />} />
         <Route path="/market/bids" element={<BiddingMarket onNotify={notify} />} />
+        <Route path="/checkout" element={<CheckoutPage cart={cart} onComplete={() => setCart([])} onBack={() => navigate('/market')} />} />
         <Route path="/dashboard/:role" element={<RoleRoute onNotify={notify} />} />
         <Route path="*" element={<Home onAdd={addToCart} />} />
       </Routes>
@@ -899,8 +983,8 @@ export default function App() {
         open={cartOpen}
         onClose={() => setCartOpen(false)}
         onRemove={(index) => setCart((items) => items.filter((_, itemIndex) => itemIndex !== index))}
-        onCheckout={() => { setCart([]); setCartOpen(false) }}
-        onNotify={notify}
+        onQuantityChange={(index, quantity) => setCart((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, quantity } : item))}
+        onCheckout={() => { setCartOpen(false); navigate('/checkout') }}
       />
       {toast && <div className="toast" role="status">{toast}</div>}
       <Footer />
