@@ -10,6 +10,7 @@ import {
   ClipboardList,
   HandCoins,
   HeartHandshake,
+  House,
   Leaf,
   Menu,
   PackageCheck,
@@ -70,9 +71,9 @@ function Header({ cartCount, onCartOpen, onSearch, onLogin, session, onLogout }:
           <span>Farm<span>2</span>Home</span>
         </Link>
         <nav className={mobileOpen ? 'nav-links open' : 'nav-links'}>
+          <Link className={location.pathname === '/' ? 'active nav-home-link' : 'nav-home-link'} to="/" aria-label="Home" onClick={() => setMobileOpen(false)}><House size={17} /><span>Home</span></Link>
           <Link className={location.pathname === '/market' ? 'active' : ''} to="/market">Shop Fresh</Link>
           <Link className={location.pathname === '/market/bids' ? 'active' : ''} to="/market/bids">B2B Bidding</Link>
-          <Link to="/dashboard/farmer">Sell Your Harvest</Link>
           <Link to="/#how" onClick={() => setMobileOpen(false)}>How It Works</Link>
         </nav>
         <div className="nav-actions">
