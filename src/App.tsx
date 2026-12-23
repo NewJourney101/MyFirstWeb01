@@ -109,57 +109,63 @@ function Header({ cartCount, onCartOpen, onSearch, onLogin, session, onLogout }:
   )
 }
 
-function ProductCard({ product, onAdd }: { product: Product; onAdd: (product: Product, quantity: number) => void }) {
+function ProductCard({ product, onAdd, onBuy }: { product: Product; onAdd: (product: Product, quantity: number) => void; onBuy: (product: Product, quantity: number) => void }) {
   const matchingListing = (JSON.parse(localStorage.getItem('farm2home-listings') || '[]') as Array<{ name: string; packSize?: number }>).find((listing) => listing.name === product.name)
   const kgProduct = product.unit === 'kg'
   const [packKg, setPackKg] = useState(matchingListing?.packSize || (kgProduct ? 0.25 : 1))
   const [packs, setPacks] = useState(1)
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const quantity = kgProduct ? packKg * packs : packs
   const updatePacks = (value: number) => setPacks(Math.min(Math.floor(product.stock / (kgProduct ? packKg : 1)), Math.max(1, Number.isFinite(value) ? Math.floor(value) : 1)))
   const packLabel = kgProduct ? (packKg >= 1 ? `${packKg} kg` : `${packKg * 1000} g`) : `1 ${product.unit}`
   return (
-    <article className="product-card">
-      <div className="product-image">
-        <SafeImage src={product.image} alt={product.name} />
-        <span className="fresh-pill">Fresh</span>
-      </div>
-      <div className="product-content">
-        <div className="product-origin"><span>{product.origin}</span><BadgeCheck size={15} /></div>
-        <h3>{product.name}</h3>
-        <p>{product.grade} · {product.stock} {product.unit} available</p>
-        <div className="product-footer">
-          <div className="product-price"><strong>৳{Math.round(product.price * quantity)}</strong><small>{kgProduct ? `${quantity * 1000 >= 1000 ? `${quantity} kg` : `${quantity * 1000} g`} · ৳${product.price}/kg` : `${packs} ${product.unit} · ৳${product.price}/${product.unit}`}</small></div>
-          <div className="product-cart-controls">
-            {kgProduct && (
-              <label className="pack-size-select">
-                Pack size
-                <select value={packKg} onChange={(event) => { setPackKg(Number(event.target.value)); setPacks(1) }}>
-                  {[0.25, 0.5, 1].map((size) => <option value={size} key={size}>{size >= 1 ? `${size} kg` : `${size * 1000} g`}</option>)}
-                </select>
-              </label>
-            )}
-            <div className="quantity-control">
-              <button type="button" onClick={() => updatePacks(packs - 1)} aria-label="Decrease quantity">−</button>
-              <input
-                type="number"
-                min="1"
-                max={Math.floor(product.stock / (kgProduct ? packKg : 1))}
-                step="1"
-                value={packs}
-                onChange={(event) => updatePacks(Number(event.target.value))}
-                aria-label={`${product.name} quantity`}
-              />
-              <button type="button" onClick={() => updatePacks(packs + 1)} aria-label="Increase quantity">+</button>
-            </div>
-            <button className="add-cart-button" type="button" onClick={() => onAdd(product, quantity)} aria-label={`Add ${packs} pack(s) of ${packLabel} ${product.name} to cart`}><ShoppingBag size={17} /><span>Add to cart</span></button>
+    <>
+      <article className="product-card" onClick={() => setDetailsOpen(true)}>
+        <div className="product-image">
+          <SafeImage src={product.image} alt={product.name} />
+          <span className="fresh-pill">Fresh</span>
+        </div>
+        <div className="product-content">
+          <div className="product-origin"><span>{product.origin}</span><BadgeCheck size={15} /></div>
+          <h3>{product.name}</h3>
+          <p>{product.grade} · {product.stock} {product.unit} available</p>
+          <div className="product-card-footer">
+            <div><strong>৳{product.price}</strong><small>/{product.unit}</small></div>
+            <button type="button" onClick={(event) => { event.stopPropagation(); setDetailsOpen(true) }}>View details <ArrowRight size={15} /></button>
           </div>
         </div>
-      </div>
-    </article>
+      </article>
+      {detailsOpen && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={() => setDetailsOpen(false)}>
+          <div className="product-detail-modal" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
+            <button className="detail-close" type="button" onClick={() => setDetailsOpen(false)} aria-label="Close product details"><X /></button>
+            <div className="detail-image"><SafeImage src={product.image} alt={product.name} /><span className="fresh-pill">Fresh</span></div>
+            <div className="detail-content">
+              <div className="product-origin"><span>{product.origin}</span><BadgeCheck size={15} /></div>
+              <h2>{product.name}</h2>
+              <p className="detail-meta">{product.grade} · Verified local farmer · {product.stock} {product.unit} available</p>
+              <div className="detail-price"><strong>৳{Math.round(product.price * quantity)}</strong><span>{kgProduct ? `${quantity * 1000 >= 1000 ? `${quantity} kg` : `${quantity * 1000} g`} total` : `${packs} ${product.unit} total`}</span></div>
+              <div className="detail-selection">
+                {kgProduct && (
+                  <label>Pack size
+                    <select value={packKg} onChange={(event) => { setPackKg(Number(event.target.value)); setPacks(1) }}>
+                      {[0.25, 0.5, 1].map((size) => <option value={size} key={size}>{size >= 1 ? `${size} kg` : `${size * 1000} g`}</option>)}
+                    </select>
+                  </label>
+                )}
+                <div className="detail-quantity"><span>Quantity</span><div className="quantity-control"><button type="button" onClick={() => updatePacks(packs - 1)} aria-label="Decrease quantity">−</button><input type="number" min="1" max={Math.floor(product.stock / (kgProduct ? packKg : 1))} step="1" value={packs} onChange={(event) => updatePacks(Number(event.target.value))} aria-label={`${product.name} quantity`} /><button type="button" onClick={() => updatePacks(packs + 1)} aria-label="Increase quantity">+</button></div></div>
+              </div>
+              <div className="detail-actions"><button className="secondary-button" type="button" onClick={() => { onAdd(product, quantity); setDetailsOpen(false) }}><ShoppingBag size={17} />Add to cart</button><button className="primary-button" type="button" onClick={() => { onBuy(product, quantity); setDetailsOpen(false) }}>Buy now <ArrowRight size={17} /></button></div>
+              <p className="detail-unit-price">৳{product.price} per {product.unit} · {packLabel} pack</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 
-function Home({ onAdd }: { onAdd: (product: Product, quantity: number) => void }) {
+function Home({ onAdd, onBuy }: { onAdd: (product: Product, quantity: number) => void; onBuy: (product: Product, quantity: number) => void }) {
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
   return (
@@ -228,7 +234,7 @@ function Home({ onAdd }: { onAdd: (product: Product, quantity: number) => void }
           <div><span className="section-kicker">Today's harvest</span><h2>Featured fresh products</h2></div>
           <Link to="/market">Browse marketplace <ArrowRight size={17} /></Link>
         </div>
-        <div className="product-grid">{products.slice(0, 4).map((product) => <ProductCard key={product.id} product={product} onAdd={onAdd} />)}</div>
+        <div className="product-grid">{products.slice(0, 4).map((product) => <ProductCard key={product.id} product={product} onAdd={onAdd} onBuy={onBuy} />)}</div>
       </section>
 
       <section className="audience-section" id="how">
@@ -260,7 +266,7 @@ function Home({ onAdd }: { onAdd: (product: Product, quantity: number) => void }
   )
 }
 
-function Market({ onAdd }: { onAdd: (product: Product, quantity: number) => void }) {
+function Market({ onAdd, onBuy }: { onAdd: (product: Product, quantity: number) => void; onBuy: (product: Product, quantity: number) => void }) {
   const [searchParams] = useSearchParams()
   const initialCategory = searchParams.get('category')
   const [category, setCategory] = useState(initialCategory || 'All')
@@ -309,7 +315,7 @@ function Market({ onAdd }: { onAdd: (product: Product, quantity: number) => void
           <div className="result-header"><strong>{shown.length} products</strong><label className="sort-control">Sort:
             <select value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">Featured</option><option value="low">Price: Low to high</option><option value="high">Price: High to low</option></select>
           </label></div>
-          <div className="product-grid market-grid">{shown.map((product) => <ProductCard key={product.id} product={product} onAdd={onAdd} />)}</div>
+          <div className="product-grid market-grid">{shown.map((product) => <ProductCard key={product.id} product={product} onAdd={onAdd} onBuy={onBuy} />)}</div>
         </div>
       </div>
     </main>
@@ -1034,6 +1040,11 @@ export default function App() {
     }
     return [...items, { product, quantity }]
   })
+  const buyNow = (product: Product, quantity: number) => {
+    setCart([{ product, quantity }])
+    setCartOpen(false)
+    navigate('/checkout')
+  }
   const notify = (message: string) => {
     setToast(message)
     window.setTimeout(() => setToast(''), 2600)
@@ -1054,12 +1065,12 @@ export default function App() {
         }}
       />
       <Routes>
-        <Route path="/" element={<Home onAdd={addToCart} />} />
-        <Route path="/market" element={<Market onAdd={addToCart} />} />
+        <Route path="/" element={<Home onAdd={addToCart} onBuy={buyNow} />} />
+        <Route path="/market" element={<Market onAdd={addToCart} onBuy={buyNow} />} />
         <Route path="/market/bids" element={<BiddingMarket onNotify={notify} />} />
         <Route path="/checkout" element={<CheckoutPage cart={cart} onComplete={() => setCart([])} onBack={() => navigate('/market')} />} />
         <Route path="/dashboard/:role" element={<RoleRoute onNotify={notify} />} />
-        <Route path="*" element={<Home onAdd={addToCart} />} />
+        <Route path="*" element={<Home onAdd={addToCart} onBuy={buyNow} />} />
       </Routes>
       {authOpen && <AuthModal
         onClose={() => setAuthOpen(false)}
