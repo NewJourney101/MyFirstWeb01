@@ -327,9 +327,20 @@ function BiddingMarket({ onNotify }: { onNotify: (message: string) => void }) {
 function AuthModal({ onClose, onEnter }: { onClose: () => void; onEnter: (role: 'farmer' | 'individual' | 'business') => void }) {
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [role, setRole] = useState<'farmer' | 'individual' | 'business'>('individual')
+  const [loginError, setLoginError] = useState('')
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
+    if (mode === 'login') {
+      const form = new FormData(event.currentTarget as HTMLFormElement)
+      if (form.get('loginId') === 'admin' && form.get('password') === 'admin') {
+        setLoginError('')
+        onEnter('farmer')
+        return
+      }
+      setLoginError('Use demo Login ID and Password: admin')
+      return
+    }
     onEnter(role)
   }
 
@@ -351,20 +362,19 @@ function AuthModal({ onClose, onEnter }: { onClose: () => void; onEnter: (role: 
             <button className={role === 'business' ? 'selected' : ''} type="button" onClick={() => setRole('business')}><Store /><strong>Business</strong><span>Source products in bulk</span></button>
           </div>
         ) : (
-          <div className="demo-role-select">
-            <label>Demo account
-              <select value={role} onChange={(event) => setRole(event.target.value as 'farmer' | 'individual' | 'business')}>
-                <option value="individual">Individual</option>
-                <option value="farmer">Farmer</option>
-                <option value="business">Business</option>
-              </select>
-            </label>
+          <div className="demo-credentials">
+            <span>Farmer demo credentials</span>
+            <strong>Login ID: <b>admin</b></strong>
+            <strong>Password: <b>admin</b></strong>
           </div>
         )}
         <form className="auth-form" onSubmit={submit}>
           {mode === 'signup' && <label>Full name<input name="name" required placeholder="Your name" /></label>}
-          <label>Email address<input name="email" type="email" required placeholder="you@example.com" /></label>
-          <label>Password<input name="password" type="password" required minLength={4} placeholder="Minimum 4 characters" /></label>
+          {mode === 'signup'
+            ? <label>Email address<input name="email" type="email" required placeholder="you@example.com" /></label>
+            : <label>Login ID<input name="loginId" required defaultValue="admin" autoComplete="username" placeholder="admin" /></label>}
+          <label>Password<input name="password" type="password" required minLength={4} defaultValue={mode === 'login' ? 'admin' : ''} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder="admin" /></label>
+          {loginError && <p className="auth-error" role="alert">{loginError}</p>}
           <button className="primary-button auth-submit" type="submit">{mode === 'login' ? 'Enter demo account' : 'Create demo account'} <ArrowRight size={18} /></button>
         </form>
         <p className="auth-demo-note">This is a demo login. No credentials are stored or sent anywhere.</p>
@@ -566,7 +576,7 @@ function CartDrawer({ cart, open, onClose, onRemove, onCheckout, onNotify }: {
 function Footer() {
   return (
     <footer className="footer">
-      <div className="footer-main"><div className="footer-brand"><Link className="brand" to="/"><span className="brand-mark"><Sprout size={23} /></span><span>Farm<span>2</span>Home</span></Link><p>Fresh from farmers. Fair for everyone.</p></div><div><strong>Marketplace</strong><Link to="/market">Fresh produce</Link><Link to="/market?buyer=restaurant">Buy in bulk</Link><Link to="/market/bids">B2B bidding</Link></div><div><strong>Platform</strong><Link to="/dashboard/farmer">For farmers</Link><Link to="/dashboard/warehouse">Warehouses</Link><Link to="/dashboard/admin">Admin portal</Link></div><div><strong>Support</strong><a href="mailto:hello@farm2home.example">Contact us</a><span>Bangladesh · 24/7 help</span></div></div>
+      <div className="footer-main"><div className="footer-brand"><Link className="brand" to="/"><span className="brand-mark"><Sprout size={23} /></span><span>Farm<span>2</span>Home</span></Link><p>Fresh from farmers. Fair for everyone.</p></div><div><strong>Marketplace</strong><Link to="/market">Fresh produce</Link><Link to="/market?buyer=restaurant">Buy in bulk</Link><Link to="/market/bids">B2B bidding</Link></div><div><strong>Platform</strong><Link to="/dashboard/farmer">For farmers</Link><Link to="/dashboard/warehouse">Warehouses</Link><Link to="/dashboard/farmer">Demo farmer account</Link></div><div><strong>Support</strong><a href="mailto:hello@farm2home.example">Contact us</a><span>Bangladesh · 24/7 help</span></div></div>
       <div className="footer-bottom"><span>© 2026 Farm2Home. Prototype interface.</span><span>Transparent ownership · Fair settlement</span></div>
     </footer>
   )
@@ -626,5 +636,5 @@ export default function App() {
 function RoleRoute({ onNotify }: { onNotify: (message: string) => void }) {
   const location = useLocation()
   const role = location.pathname.split('/').pop() || 'admin'
-  return <Dashboard role={role} onNotify={onNotify} />
+  return <Dashboard role={role === 'admin' ? 'farmer' : role} onNotify={onNotify} />
 }
