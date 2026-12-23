@@ -267,6 +267,21 @@ td strong { color: var(--dark); }
 .bid-status { font-size: 10px; font-weight: 800; }
 .bid-status.accepted { color: var(--green); }
 .bid-status.rejected { color: #934c42; }
+.section-count { color: #73854a; font-size: 11px; font-weight: 800; }
+.listing-table { display: flex; flex-direction: column; }
+.listing-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; align-items: center; gap: 10px; min-height: 78px; border-top: 1px solid #edf0ea; }
+.listing-name { display: flex; align-items: center; gap: 9px; }
+.listing-icon { width: 38px; height: 38px; display: grid; flex: none; place-items: center; border-radius: 8px; background: #edf3e5; color: var(--green); }
+.listing-name strong, .listing-name small { display: block; }
+.listing-name strong { color: var(--dark); font-size: 12px; }
+.listing-name small { margin-top: 4px; color: #879287; font-size: 9px; }
+.listing-row > div:not(.listing-name) { display: flex; flex-direction: column; }
+.listing-row > div > span { color: #879287; font-size: 9px; }
+.listing-row > div > strong { margin-top: 4px; color: var(--dark); font-size: 11px; }
+.listing-status.live { color: var(--green); }
+.listing-status.pending { color: #9a762c; }
+.listing-remove { border: 0; background: #f3e9e7; color: #934c42; border-radius: 6px; padding: 8px 9px; font-size: 9px; font-weight: 800; }
+.transaction-button { width: 100%; margin-top: 10px; }
 
 .modal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(16,36,23,.55); backdrop-filter: blur(4px); }
 .modal { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow-y: auto; background: white; border-radius: 12px; padding: 24px; }
@@ -408,6 +423,9 @@ td strong { color: var(--dark); }
   .metric-card strong { font-size: 18px; }
   .form-row, .model-options, .role-choice { grid-template-columns: 1fr; }
   .role-choice button { min-height: 86px; }
+  .listing-row { grid-template-columns: 1fr 1fr; padding: 12px 0; }
+  .listing-name { grid-column: 1/-1; }
+  .listing-remove { grid-column: 1/-1; width: fit-content; }
   .footer-main { grid-template-columns: 1fr 1fr; }
   .footer-brand { grid-column: 1/-1; }
   .footer-bottom { height: auto; gap: 8px; flex-direction: column; align-items: flex-start; padding-top: 16px; padding-bottom: 16px; }

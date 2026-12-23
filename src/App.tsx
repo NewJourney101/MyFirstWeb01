@@ -413,6 +413,7 @@ function ListingModal({ onClose, onSaved }: { onClose: () => void; onSaved: (mes
     const listing = {
       name: form.get('name'),
       category: form.get('category'),
+      grade: form.get('grade'),
       quantity: form.get('quantity'),
       unit: form.get('unit'),
       price: form.get('price'),
@@ -450,6 +451,8 @@ function ListingModal({ onClose, onSaved }: { onClose: () => void; onSaved: (mes
 function Dashboard({ role, onNotify }: { role: string; onNotify: (message: string) => void }) {
   const [listingOpen, setListingOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [listingVersion, setListingVersion] = useState(0)
+  const [farmerSection, setFarmerSection] = useState<'overview' | 'listings' | 'offers' | 'transactions'>('overview')
   const roleName = role === 'farmer' ? 'Farmer' : role === 'individual' ? 'Individual' : role === 'warehouse' ? 'Warehouse Manager' : role === 'industry' ? 'Industrial Buyer' : role === 'business' ? 'Business Buyer' : 'Admin'
   const metrics = role === 'warehouse'
     ? [{ label: 'Inventory on hand', value: '18,420 kg' }, { label: 'Warehouse utilization', value: '68%' }, { label: 'Awaiting inspection', value: '14 batches' }, { label: 'Spoilage risk', value: '3 alerts', tone: 'amber' as const }]
@@ -466,8 +469,8 @@ function Dashboard({ role, onNotify }: { role: string; onNotify: (message: strin
           <CircleUserRound size={20} /><div><strong>{roleName}</strong><span>Local workspace</span></div>
         </div>
         <nav>
-          <button className="active" onClick={() => onNotify('Overview is ready')}><span>Overview</span></button>
-          {role === 'farmer' && <><button onClick={() => onNotify('My listings opened')}><PackageCheck />My listings</button><button onClick={() => onNotify('No new offers yet')}><HandCoins />Offers</button><button onClick={() => onNotify('Transactions loaded')}><ClipboardList />Transactions</button></>}
+          <button className={role === 'farmer' && farmerSection === 'overview' ? 'active' : ''} onClick={() => role === 'farmer' ? setFarmerSection('overview') : onNotify('Overview is ready')}><span>Overview</span></button>
+          {role === 'farmer' && <><button className={farmerSection === 'listings' ? 'active' : ''} onClick={() => setFarmerSection('listings')}><PackageCheck />My listings</button><button className={farmerSection === 'offers' ? 'active' : ''} onClick={() => setFarmerSection('offers')}><HandCoins />Offers</button><button className={farmerSection === 'transactions' ? 'active' : ''} onClick={() => setFarmerSection('transactions')}><ClipboardList />Transactions</button></>}
           {role === 'warehouse' && <><button onClick={() => onNotify('Inventory loaded')}><Warehouse />Inventory</button><button onClick={() => onNotify('Receiving queue loaded')}><PackageCheck />Receiving</button><button onClick={() => onNotify('Stock movements loaded')}><ClipboardList />Stock movements</button></>}
           {(role === 'admin') && <><button onClick={() => onNotify('Users loaded')}><CircleUserRound />Users</button><button onClick={() => onNotify('Inventory loaded')}><PackageCheck />Inventory</button><button onClick={() => onNotify('Warehouses loaded')}><Building2 />Warehouses</button><button onClick={() => onNotify('Payments loaded')}><HandCoins />Payments</button></>}
           {(role === 'business' || role === 'industry') && <><button onClick={() => onNotify('Marketplace loaded')}><PackageCheck />Marketplace</button><button onClick={() => onNotify('Procurement requests loaded')}><ClipboardList />Procurement requests</button><button onClick={() => onNotify('Contracts loaded')}><Building2 />Contracts</button></>}
@@ -475,29 +478,106 @@ function Dashboard({ role, onNotify }: { role: string; onNotify: (message: strin
         </nav>
       </aside>
       <section className="dashboard-main">
-        <div className="dashboard-top"><div><span>Welcome back</span><h1>{roleName} overview</h1></div><div className="notification-area"><button className="icon-button" onClick={() => setNotificationsOpen((open) => !open)} aria-label="Notifications"><Bell size={19} /></button>{role === 'farmer' && <button className="primary-button" onClick={() => setListingOpen(true)}>Add listing <ArrowRight size={17} /></button>}
+        <div className="dashboard-top"><div><span>Welcome back</span><h1>{roleName} {role === 'farmer' ? ({ overview: 'overview', listings: 'my listings', offers: 'offers', transactions: 'transactions' }[farmerSection]) : 'overview'}</h1></div><div className="notification-area"><button className="icon-button" onClick={() => setNotificationsOpen((open) => !open)} aria-label="Notifications"><Bell size={19} /></button>{role === 'farmer' && <button className="primary-button" onClick={() => setListingOpen(true)}>Add listing <ArrowRight size={17} /></button>}
           {notificationsOpen && <div className="notification-popover"><strong>Notifications</strong><span>3 payments and inventory updates are ready.</span><button onClick={() => { setNotificationsOpen(false); onNotify('All notifications marked as read') }}>Mark as read</button></div>}
         </div></div>
         <div className="metric-grid">{metrics.map((metric) => <article key={metric.label} className={`metric-card ${metric.tone || ''}`}><span>{metric.label}</span><strong>{metric.value}</strong><small>{metric.tone === 'amber' ? 'Needs attention' : 'Updated now'}</small></article>)}</div>
-        {role === 'warehouse' ? <WarehousePanel onNotify={onNotify} /> : role === 'farmer' ? <FarmerPanel onNotify={onNotify} /> : role === 'industry' ? <IndustryPanel onNotify={onNotify} /> : role === 'business' ? <BusinessPanel onNotify={onNotify} /> : role === 'individual' ? <IndividualPanel onNotify={onNotify} /> : <AdminPanel onNotify={onNotify} />}
+        {role === 'warehouse' ? <WarehousePanel onNotify={onNotify} /> : role === 'farmer' ? <FarmerPanel section={farmerSection} listingVersion={listingVersion} onNotify={onNotify} /> : role === 'industry' ? <IndustryPanel onNotify={onNotify} /> : role === 'business' ? <BusinessPanel onNotify={onNotify} /> : role === 'individual' ? <IndividualPanel onNotify={onNotify} /> : <AdminPanel onNotify={onNotify} />}
       </section>
-      {listingOpen && <ListingModal onClose={() => setListingOpen(false)} onSaved={onNotify} />}
+      {listingOpen && <ListingModal onClose={() => setListingOpen(false)} onSaved={(message) => { setListingVersion((version) => version + 1); setFarmerSection('listings'); onNotify(message) }} />}
     </main>
   )
 }
 
-function FarmerPanel({ onNotify }: { onNotify: (message: string) => void }) {
+function FarmerPanel({ section, listingVersion, onNotify }: { section: 'overview' | 'listings' | 'offers' | 'transactions'; listingVersion: number; onNotify: (message: string) => void }) {
   const [offers, setOffers] = useState([
     { id: 1, lot: 'Premium Tomatoes · 600 kg', buyer: 'Delta Agro Traders', price: 72, status: 'Pending' },
     { id: 2, lot: 'Premium Tomatoes · 600 kg', buyer: 'GreenChain Foods', price: 69, status: 'Pending' },
     { id: 3, lot: 'Premium Tomatoes · 600 kg', buyer: 'Rahman Wholesale', price: 75, status: 'Pending' },
   ])
   const highestId = offers.reduce((highest, offer) => offer.status === 'Pending' && offer.price > highest.price ? offer : highest, offers[0]).id
+  const savedListings = JSON.parse(localStorage.getItem('farm2home-listings') || '[]') as Array<{
+    name: string
+    category: string
+    grade: string
+    quantity: string
+    unit: string
+    price: string
+    harvestDate: string
+    model: string
+  }>
 
   function decide(id: number, decision: 'Accepted' | 'Rejected') {
     setOffers((current) => current.map((offer) => offer.id === id ? { ...offer, status: decision } : offer))
     const offer = offers.find((item) => item.id === id)
     onNotify(decision === 'Accepted' ? `Accepted the ৳${offer?.price}/kg B2B offer.` : 'B2B offer rejected.')
+  }
+
+  function removeListing(index: number) {
+    const updated = savedListings.filter((_, listingIndex) => listingIndex !== index)
+    localStorage.setItem('farm2home-listings', JSON.stringify(updated))
+    onNotify('Harvest listing removed.')
+  }
+
+  if (section === 'listings') {
+    const listings = [
+      { name: 'Premium Red Tomatoes', category: 'Vegetables', grade: 'Grade A', quantity: '600 kg', price: '৳68/kg', harvestDate: '2026-12-18', model: 'Accept both offers', status: 'Live' },
+      { name: 'Fresh Potatoes', category: 'Vegetables', grade: 'Grade A', quantity: '1,200 kg', price: '৳42/kg', harvestDate: '2026-12-15', model: 'Keep ownership', status: 'Pending inspection' },
+      ...savedListings.map((listing) => ({
+        name: listing.name,
+        category: listing.category,
+        grade: listing.grade,
+        quantity: `${listing.quantity} ${listing.unit}`,
+        price: `৳${listing.price}/${listing.unit}`,
+        harvestDate: listing.harvestDate,
+        model: listing.model === 'direct' ? 'Sell to Farm2Home' : listing.model === 'market' ? 'Keep ownership' : 'Accept both offers',
+        status: 'Live',
+      })),
+    ]
+    return (
+      <div className="dashboard-grid" key={listingVersion}>
+        <article className="panel wide">
+          <div className="panel-heading"><div><span>Inventory</span><h3>My harvest listings</h3></div><strong className="section-count">{listings.length} listings</strong></div>
+          <div className="listing-table">{listings.map((listing, index) => (
+            <div className="listing-row" key={`${listing.name}-${index}`}>
+              <div className="listing-name"><span className="listing-icon"><Sprout size={18} /></span><div><strong>{listing.name}</strong><small>{listing.category} · {listing.grade}</small></div></div>
+              <div><span>Quantity</span><strong>{listing.quantity}</strong></div>
+              <div><span>Price</span><strong>{listing.price}</strong></div>
+              <div><span>Status</span><strong className={`listing-status ${listing.status === 'Live' ? 'live' : 'pending'}`}>{listing.status}</strong></div>
+              {index >= 2 && <button className="listing-remove" onClick={() => removeListing(index - 2)}>Remove</button>}
+            </div>
+          ))}</div>
+        </article>
+        <article className="panel">
+          <div className="panel-heading"><div><span>Listing summary</span><h3>Stock overview</h3></div></div>
+          <div className="ownership-grid"><div><span>Live listings</span><strong>{listings.filter((listing) => listing.status === 'Live').length}</strong><small>Available to buyers</small></div><div><span>Awaiting review</span><strong>{listings.filter((listing) => listing.status !== 'Live').length}</strong><small>Being inspected</small></div></div>
+          <div className="queue-list"><div><span>Selling model</span><strong>{listings.filter((listing) => listing.model.includes('both')).length} flexible listings</strong></div><div><span>Next harvest</span><strong>{listings[0].harvestDate}</strong></div></div>
+        </article>
+      </div>
+    )
+  }
+
+  if (section === 'offers') {
+    return (
+      <article className="panel">
+        <div className="panel-heading"><div><span>B2B bids</span><h3>Buyer offers</h3></div><button onClick={() => onNotify('All B2B bids refreshed')}>Refresh bids</button></div>
+        <div className="bid-list">{offers.map((offer) => <div className="bid-row" key={offer.id}><div className="bid-buyer"><strong>{offer.buyer}</strong><span>{offer.lot}</span></div><div className="bid-price"><strong>৳{offer.price}/kg</strong>{offer.status === 'Pending' && offer.id === highestId && <span className="highest-pill">Highest bid</span>}</div><div className="bid-actions">{offer.status === 'Pending' ? <><button className="accept-button" onClick={() => decide(offer.id, 'Accepted')}>Accept</button><button className="reject-button" onClick={() => decide(offer.id, 'Rejected')}>Reject</button></> : <span className={`bid-status ${offer.status.toLowerCase()}`}>{offer.status}</span>}</div></div>)}</div>
+      </article>
+    )
+  }
+
+  if (section === 'transactions') {
+    return (
+      <div className="dashboard-grid">
+        <article className="panel wide"><div className="panel-heading"><div><span>Sales activity</span><h3>Transactions</h3></div><button onClick={() => window.print()}>View statement</button></div><Table rows={[
+          ['TXN-1048 · 22 Dec', 'Premium Tomatoes', '600 kg', '৳40,800', 'Completed'],
+          ['TXN-1039 · 18 Dec', 'Fresh Potatoes', '1,200 kg', '৳50,400', 'Pending'],
+          ['TXN-1027 · 12 Dec', 'Seasonal Mangoes', '200 kg', '৳29,000', 'Processing'],
+          ['TXN-1016 · 08 Dec', 'Green Capsicum', '420 kg', '৳39,900', 'Completed'],
+        ]} /></article>
+        <article className="panel"><div className="panel-heading"><div><span>Payment account</span><h3>৳24,800 payable</h3></div></div><div className="settlement"><div><span>Gross sales</span><strong>৳28,500</strong></div><div><span>Storage & fees</span><strong>−৳3,700</strong></div><div className="settlement-total"><span>Net payable</span><strong>৳24,800</strong></div></div><button className="primary-button transaction-button" onClick={() => onNotify('Payment details downloaded')}>Download details</button></article>
+      </div>
+    )
   }
 
   return (
