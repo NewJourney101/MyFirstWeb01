@@ -228,7 +228,7 @@ function Market({ onAdd }: { onAdd: (product: Product) => void }) {
       </section>
       {bulkMode && (
         <section className="bulk-banner">
-          <div><BadgeCheck size={24} /><span><strong>Demo {bulkLabel.toLowerCase()}</strong><small>Minimum 50 kg · Weekly delivery · Transparent settlement</small></span></div>
+          <div><BadgeCheck size={24} /><span><strong>{bulkLabel}</strong><small>Minimum 50 kg · Weekly delivery · Transparent settlement</small></span></div>
           <Link className="primary-button" to="/dashboard/industry">Open procurement dashboard <ArrowRight size={17} /></Link>
         </section>
       )}
@@ -243,7 +243,7 @@ function Market({ onAdd }: { onAdd: (product: Product) => void }) {
           <label>Buyer type<select value={buyer} onChange={(event) => setBuyer(event.target.value)}><option>Household</option><option>Restaurant</option><option>Retailer</option><option>Industrial</option></select></label>
           <label>Location<select value={locationFilter} onChange={(event) => setLocationFilter(event.target.value)}><option>All locations</option><option>Bogura</option><option>Rajshahi</option><option>Munshiganj</option><option>Gazipur</option><option>Tangail</option><option>Savar</option></select></label>
           <label>Ownership<select value={ownershipFilter} onChange={(event) => setOwnershipFilter(event.target.value)}><option>All stock</option><option>Farm2Home-owned</option><option>Farmer-owned</option></select></label>
-          <div className="demo-note"><Leaf size={16} /> Demo catalog. No live stock or payments are connected.</div>
+          <div className="demo-note"><Leaf size={16} /> No live stock or payments are connected.</div>
         </aside>
         <div>
           <div className="result-header"><strong>{shown.length} products</strong><label className="sort-control">Sort:
@@ -283,14 +283,14 @@ function BiddingMarket({ onNotify }: { onNotify: (message: string) => void }) {
     const saved = JSON.parse(localStorage.getItem('farm2home-bids') || '[]') as unknown[]
     localStorage.setItem('farm2home-bids', JSON.stringify([...saved, bid]))
     setSelectedLot(null)
-    onNotify(`Demo bid submitted for ${selectedLot.product}.`)
+    onNotify(`Bid submitted for ${selectedLot.product}.`)
   }
 
   return (
     <main className="bidding-page">
       <section className="bidding-hero">
         <div><span className="section-kicker">B2B middleman marketplace</span><h1>Bid directly for<br />verified farm lots</h1><p>Processors, wholesalers, exporters, and bulk buyers can submit competitive offers. The farmer chooses the final bid.</p></div>
-        <div className="bidding-summary"><strong>3</strong><span>Open demo lots</span><div><b>16</b> active bids</div></div>
+        <div className="bidding-summary"><strong>3</strong><span>Open lots</span><div><b>16</b> active bids</div></div>
       </section>
       <div className="bidding-toolbar"><strong>Open bidding opportunities</strong><label>Sort: <select value={sort} onChange={(event) => setSort(event.target.value)}><option value="highest">Highest reserve price</option><option value="ending">Ending soon</option><option value="quantity">Largest quantity</option></select></label></div>
       <div className="lot-grid">
@@ -301,7 +301,7 @@ function BiddingMarket({ onNotify }: { onNotify: (message: string) => void }) {
             <p>{lot.grade} · {lot.quantity.toLocaleString()} {lot.unit} · {lot.location}</p>
             <div className="farmer-line"><div className="avatar">FA</div><div><strong>{lot.farmer}</strong><span><BadgeCheck size={13} /> Verified farmer</span></div></div>
             <div className="lot-stats"><div><span>Starting / reserve</span><strong>৳{lot.reserve}/{lot.unit}</strong></div><div><span>Closing</span><strong>{lot.deadline}</strong></div></div>
-            <div className="lot-footer"><span>{lot.bids} demo bids</span><button className="primary-button" onClick={() => setSelectedLot(lot)}>Submit bid <ArrowRight size={17} /></button></div>
+            <div className="lot-footer"><span>{lot.bids} bids</span><button className="primary-button" onClick={() => setSelectedLot(lot)}>Submit bid <ArrowRight size={17} /></button></div>
           </article>
         ))}
       </div>
@@ -315,7 +315,7 @@ function BiddingMarket({ onNotify }: { onNotify: (message: string) => void }) {
               <label>Company / buyer name<input name="company" required placeholder="e.g. Green Valley Traders" /></label>
               <div className="form-row"><label>Bid price (৳ per {selectedLot.unit})<input name="price" type="number" required min="1" placeholder={String(selectedLot.reserve + 5)} /></label><label>Quantity ({selectedLot.unit})<input name="quantity" type="number" required min="1" max={selectedLot.quantity} defaultValue={selectedLot.quantity} /></label></div>
               <label>Offer note<textarea name="note" rows={3} placeholder="Delivery terms, pickup arrangement, or payment commitment" /></label>
-              <button className="primary-button form-submit" type="submit">Submit demo bid <ArrowRight size={18} /></button>
+              <button className="primary-button form-submit" type="submit">Submit bid <ArrowRight size={18} /></button>
             </form>
           </div>
         </div>
@@ -333,14 +333,37 @@ function AuthModal({ onClose, onEnter }: { onClose: () => void; onEnter: (role: 
     event.preventDefault()
     if (mode === 'login') {
       const form = new FormData(event.currentTarget as HTMLFormElement)
-      if (form.get('loginId') === 'admin' && form.get('password') === 'admin') {
+      const loginId = String(form.get('loginId') || '').trim()
+      const password = String(form.get('password') || '')
+      const accounts = JSON.parse(localStorage.getItem('farm2home-accounts') || '[]') as Array<{ name: string; email: string; password: string; role: 'farmer' | 'individual' | 'business' }>
+      const savedAccount = accounts.find((account) => (account.email === loginId || account.name === loginId) && account.password === password)
+
+      if (loginId === 'admin' && password === 'admin') {
         setLoginError('')
+        localStorage.setItem('farm2home-session', JSON.stringify({ loginId: 'admin', role: 'farmer', name: 'Farmer Admin' }))
         onEnter('farmer')
         return
       }
-      setLoginError('Use demo Login ID and Password: admin')
+      if (savedAccount) {
+        setLoginError('')
+        localStorage.setItem('farm2home-session', JSON.stringify({ loginId, role: savedAccount.role, name: savedAccount.name }))
+        onEnter(savedAccount.role)
+        return
+      }
+      setLoginError('Login ID or password is incorrect.')
       return
     }
+    const form = new FormData(event.currentTarget as HTMLFormElement)
+    const account = {
+      name: String(form.get('name') || '').trim(),
+      email: String(form.get('email') || '').trim(),
+      password: String(form.get('password') || ''),
+      role,
+    }
+    const accounts = JSON.parse(localStorage.getItem('farm2home-accounts') || '[]') as typeof account[]
+    const updatedAccounts = [...accounts.filter((item) => item.email !== account.email), account]
+    localStorage.setItem('farm2home-accounts', JSON.stringify(updatedAccounts))
+    localStorage.setItem('farm2home-session', JSON.stringify({ loginId: account.email, role: account.role, name: account.name }))
     onEnter(role)
   }
 
@@ -348,7 +371,7 @@ function AuthModal({ onClose, onEnter }: { onClose: () => void; onEnter: (role: 
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
       <div className="auth-modal" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
         <div className="modal-header">
-          <div><span className="section-kicker">Demo account</span><h2>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2></div>
+          <div><span className="section-kicker">Demo preview</span><h2>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2></div>
           <button onClick={onClose} aria-label="Close login"><X /></button>
         </div>
         <div className="auth-tabs" aria-label="Account mode">
@@ -363,7 +386,7 @@ function AuthModal({ onClose, onEnter }: { onClose: () => void; onEnter: (role: 
           </div>
         ) : (
           <div className="demo-credentials">
-            <span>Farmer demo credentials</span>
+            <span>Farmer account</span>
             <strong>Login ID: <b>admin</b></strong>
             <strong>Password: <b>admin</b></strong>
           </div>
@@ -375,9 +398,8 @@ function AuthModal({ onClose, onEnter }: { onClose: () => void; onEnter: (role: 
             : <label>Login ID<input name="loginId" required defaultValue="admin" autoComplete="username" placeholder="admin" /></label>}
           <label>Password<input name="password" type="password" required minLength={4} defaultValue={mode === 'login' ? 'admin' : ''} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder="admin" /></label>
           {loginError && <p className="auth-error" role="alert">{loginError}</p>}
-          <button className="primary-button auth-submit" type="submit">{mode === 'login' ? 'Enter demo account' : 'Create demo account'} <ArrowRight size={18} /></button>
+          <button className="primary-button auth-submit" type="submit">{mode === 'login' ? 'Log in' : 'Create account'} <ArrowRight size={18} /></button>
         </form>
-        <p className="auth-demo-note">This is a demo login. No credentials are stored or sent anywhere.</p>
       </div>
     </div>
   )
@@ -418,7 +440,7 @@ function ListingModal({ onClose, onSaved }: { onClose: () => void; onSaved: (mes
               <button type="button" className={model === 'both' ? 'selected' : ''} onClick={() => setModel('both')}><strong>Accept both offers</strong><span>Choose the best transaction</span></button>
             </div>
           </fieldset>
-          <button className="primary-button form-submit" type="submit">Save demo listing <ArrowRight size={18} /></button>
+          <button className="primary-button form-submit" type="submit">Save listing <ArrowRight size={18} /></button>
         </form>
       </div>
     </div>
@@ -441,7 +463,7 @@ function Dashboard({ role, onNotify }: { role: string; onNotify: (message: strin
       <aside className="sidebar">
         <Link className="brand sidebar-brand" to="/"><span className="brand-mark"><Sprout size={21} /></span><span>Farm<span>2</span>Home</span></Link>
         <div className="role-switch">
-          <CircleUserRound size={20} /><div><strong>{roleName}</strong><span>Demo workspace</span></div>
+          <CircleUserRound size={20} /><div><strong>{roleName}</strong><span>Local workspace</span></div>
         </div>
         <nav>
           <button className="active" onClick={() => onNotify('Overview is ready')}><span>Overview</span></button>
@@ -491,7 +513,7 @@ function IndividualPanel({ onNotify }: { onNotify: (message: string) => void }) 
   return (
     <div className="dashboard-grid">
       <article className="panel wide"><div className="panel-heading"><div><span>Fresh shopping</span><h3>Recent orders</h3></div><Link to="/market">Shop produce <ArrowRight size={16} /></Link></div><Table rows={[['ORD-2834', 'Vegetables basket', '7.5 kg', '৳1,840', 'Delivered'], ['ORD-2812', 'Seasonal fruits', '5 kg', '৳2,260', 'Delivered'], ['ORD-2799', 'Rice & eggs', '3 items', '৳1,420', 'Delivered']]} /></article>
-      <article className="panel"><div className="panel-heading"><div><span>Next delivery</span><h3>Tomorrow, 08:30</h3></div></div><div className="queue-list"><div><span>Fresh basket</span><strong>Tomatoes, potatoes & eggs</strong><small>Home delivery · Cashless demo</small></div></div></article>
+      <article className="panel"><div className="panel-heading"><div><span>Next delivery</span><h3>Tomorrow, 08:30</h3></div></div><div className="queue-list"><div><span>Fresh basket</span><strong>Tomatoes, potatoes & eggs</strong><small>Home delivery · Cashless payment</small></div></div></article>
     </div>
   )
 }
@@ -567,7 +589,7 @@ function CartDrawer({ cart, open, onClose, onRemove, onCheckout, onNotify }: {
             <div className="cart-item" key={`${product.id}-${index}`}><SafeImage src={product.image} alt="" /><div><strong>{product.name}</strong><span>{product.origin} · {product.unit}</span></div><div><strong>৳{product.price}</strong><button onClick={() => onRemove(index)}>Remove</button></div></div>
           ))}
         </div>
-        {cart.length > 0 && <div className="cart-footer"><div><span>Subtotal</span><strong>৳{total}</strong></div><button className="primary-button" onClick={() => { onCheckout(); onNotify('Demo checkout completed successfully') }}>Checkout demo</button></div>}
+        {cart.length > 0 && <div className="cart-footer"><div><span>Subtotal</span><strong>৳{total}</strong></div><button className="primary-button" onClick={() => { onCheckout(); onNotify('Checkout completed successfully') }}>Checkout</button></div>}
       </aside>
     </div>
   )
@@ -576,7 +598,7 @@ function CartDrawer({ cart, open, onClose, onRemove, onCheckout, onNotify }: {
 function Footer() {
   return (
     <footer className="footer">
-      <div className="footer-main"><div className="footer-brand"><Link className="brand" to="/"><span className="brand-mark"><Sprout size={23} /></span><span>Farm<span>2</span>Home</span></Link><p>Fresh from farmers. Fair for everyone.</p></div><div><strong>Marketplace</strong><Link to="/market">Fresh produce</Link><Link to="/market?buyer=restaurant">Buy in bulk</Link><Link to="/market/bids">B2B bidding</Link></div><div><strong>Platform</strong><Link to="/dashboard/farmer">For farmers</Link><Link to="/dashboard/warehouse">Warehouses</Link><Link to="/dashboard/farmer">Demo farmer account</Link></div><div><strong>Support</strong><a href="mailto:hello@farm2home.example">Contact us</a><span>Bangladesh · 24/7 help</span></div></div>
+      <div className="footer-main"><div className="footer-brand"><Link className="brand" to="/"><span className="brand-mark"><Sprout size={23} /></span><span>Farm<span>2</span>Home</span></Link><p>Fresh from farmers. Fair for everyone.</p></div><div><strong>Marketplace</strong><Link to="/market">Fresh produce</Link><Link to="/market?buyer=restaurant">Buy in bulk</Link><Link to="/market/bids">B2B bidding</Link></div><div><strong>Platform</strong><Link to="/dashboard/farmer">For farmers</Link><Link to="/dashboard/warehouse">Warehouses</Link><Link to="/dashboard/farmer">Farmer account</Link></div><div><strong>Support</strong><a href="mailto:hello@farm2home.example">Contact us</a><span>Bangladesh · 24/7 help</span></div></div>
       <div className="footer-bottom"><span>© 2026 Farm2Home. Prototype interface.</span><span>Transparent ownership · Fair settlement</span></div>
     </footer>
   )
@@ -616,7 +638,7 @@ export default function App() {
         onEnter={(role) => {
           setAuthOpen(false)
           navigate(`/dashboard/${role}`)
-          notify(`Demo ${role} account ready`)
+          notify(`${role === 'farmer' ? 'Farmer' : role === 'business' ? 'Business' : 'Individual'} account ready`)
         }}
       />}
       <CartDrawer
